@@ -29,6 +29,7 @@ class App(tk.Tk):
         self.sessions = []
         self.rows = []           # result.json rows
         self.excluded = set()    # prefab paths
+        self.overrides = {}      # prefab path -> category picked by hand
         self.busy = False
         self.messages = queue.Queue()
 
@@ -94,7 +95,7 @@ class App(tk.Tk):
         bar.pack(fill="x", **pad)
         self.btn_gen = ttk.Button(bar, text="Generate (runs Workbench, 1-2 min)", command=self.on_generate)
         self.btn_gen.pack(side="left")
-        self.btn_rebuild = ttk.Button(bar, text="Rebuild with my exclusions", command=self.on_rebuild)
+        self.btn_rebuild = ttk.Button(bar, text="Rebuild with my changes", command=self.on_rebuild)
         self.btn_rebuild.pack(side="left", padx=6)
         ttk.Button(bar, text="Open patch folder", command=lambda: self._open(self.var_out.get())).pack(side="left")
         ttk.Button(bar, text="Open reports", command=lambda: self._open(self._report_dir())).pack(side="left", padx=6)
@@ -110,7 +111,7 @@ class App(tk.Tk):
         self.tree_mod = self._table(summary, ("Mod", "Before", "Added", "After", "Change"))
 
         items = ttk.Frame(tabs)
-        tabs.add(items, text="Added items (click to include/exclude)")
+        tabs.add(items, text="Added items (include/exclude, change category)")
         top = ttk.Frame(items)
         top.pack(fill="x")
         ttk.Label(top, text="Search").pack(side="left", padx=4)
@@ -125,6 +126,17 @@ class App(tk.Tk):
         ttk.Button(top, text="Exclude shown", command=lambda: self.set_shown(True)).pack(side="left", padx=(12, 2))
         ttk.Button(top, text="Include shown", command=lambda: self.set_shown(False)).pack(side="left")
         ttk.Button(top, text="Copy name", command=self.copy_name).pack(side="left", padx=(12, 2))
+
+        # Category: the tool picks one like the game does; a person can change it here.
+        cat = ttk.Frame(items)
+        cat.pack(fill="x", pady=(4, 0))
+        ttk.Label(cat, text="Category for selected items").pack(side="left", padx=4)
+        self.var_type = tk.StringVar(value=ap.ARSENAL_TYPES[0])
+        ttk.Combobox(cat, textvariable=self.var_type, values=ap.ARSENAL_TYPES, state="readonly",
+                     width=24).pack(side="left")
+        ttk.Button(cat, text="Set", command=self.set_type).pack(side="left", padx=(6, 2))
+        ttk.Button(cat, text="Back to automatic", command=self.reset_type).pack(side="left")
+        ttk.Label(cat, text="(changed categories are marked *)").pack(side="left", padx=8)
         self.var_count = tk.StringVar()
         ttk.Label(top, textvariable=self.var_count).pack(side="right", padx=6)
 
@@ -380,6 +392,7 @@ class App(tk.Tk):
         data = json.load(open(path, encoding="utf8"))
         self.rows = data["rows"]
         self.excluded = {r["prefab"] for r in self.rows if r["status"] == "excluded"}
+        self.overrides = ap.read_overrides(os.path.join(self._report_dir(), "overrides.txt"))
         self.var_status.set(f'{data["title"]}  |  GUID {data["guid"]}  |  {data["out"]}')
         self.fill_summary()
         mods = sorted({r["mod"] for r in self.rows if r["status"] != "before"}, key=str.lower)
@@ -417,7 +430,7 @@ class App(tk.Tk):
                 continue
             if mod != "(all)" and r["mod"] != mod:
                 continue
-            if text and text not in r["prefab"].lower() and text not in r["type"].lower():
+            if text and text not in r["prefab"].lower() and text not in self._type(r).lower():
                 continue
             yield r
 
@@ -425,12 +438,44 @@ class App(tk.Tk):
         tree = self.tree_items
         tree.delete(*tree.get_children())
         shown = 0
-        for r in sorted(self._shown_rows(), key=lambda r: (r["mod"].lower(), r["type"], r["prefab"].lower())):
+        for r in sorted(self._shown_rows(), key=lambda r: (r["mod"].lower(), self._type(r), r["prefab"].lower())):
+            if tree.exists(r["prefab"]):
+                continue  # two mods ship the same path; ticks and categories apply to both
             mark = OFF if r["prefab"] in self.excluded else ON
-            tree.insert("", "end", iid=r["prefab"], values=(mark, r["mod"], r["type"], r["prefab"]))
+            tree.insert("", "end", iid=r["prefab"], values=(mark, r["mod"], self._type_label(r), r["prefab"]))
             shown += 1
         added = sum(1 for r in self.rows if r["status"] != "before")
         self.var_count.set(f"shown {shown} / {added}, excluded {len(self.excluded)}")
+
+    def _type(self, r):
+        return self.overrides.get(r["prefab"], r.get("auto", r["type"]))
+
+    def _type_label(self, r):
+        return self._type(r) + (" *" if r["prefab"] in self.overrides else "")
+
+    def set_type(self):
+        new = self.var_type.get()
+        for iid in self.tree_items.selection():
+            row = next(r for r in self.rows if r["prefab"] == iid)
+            if new == row.get("auto", row["type"]):
+                self.overrides.pop(iid, None)
+            else:
+                self.overrides[iid] = new
+        self._write_overrides()
+
+    def reset_type(self):
+        for iid in self.tree_items.selection():
+            self.overrides.pop(iid, None)
+        self._write_overrides()
+
+    def _write_overrides(self):
+        rdir = self._report_dir()
+        os.makedirs(rdir, exist_ok=True)
+        ap.write_overrides(os.path.join(rdir, "overrides.txt"), self.overrides)
+        sel = self.tree_items.selection()
+        self.fill_items()
+        self.tree_items.selection_set([i for i in sel if self.tree_items.exists(i)])
+        self.var_count.set(f"changed categories {len(self.overrides)}  (press Rebuild to apply)")
 
     def copy_name(self):
         """Puts the selected item's file name (without .et) on the clipboard, for Workbench's search box."""

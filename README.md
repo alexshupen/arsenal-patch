@@ -67,7 +67,9 @@ The tool needs to know which mods the server runs, and those mods must be downlo
 4. When it is done, look at the two tabs:
    - **Before / after:** how many items of each type (helmets, shirts, rifles...) there were, and how many the patch adds. On the right, the same per mod.
    - **Added items:** every item the patch adds. Use **Search** or **Mod** to find things.
-5. **Leaving items out (optional):** click the box in the **In** column (or double-click a row) so it becomes empty, then press **Rebuild with my exclusions**. This takes a few seconds; Workbench does not run again. **Exclude shown** / **Include shown** do it for everything in the current search.
+5. **Leaving items out (optional):** click the box in the **In** column (or double-click a row) so it becomes empty, then press **Rebuild with my changes**. This takes a few seconds; Workbench does not run again. **Exclude shown** / **Include shown** do it for everything in the current search.
+
+6. **Changing an item's category (optional):** the tool picks each item's category the way the game files its own items (for example mines go under **EXPLOSIVES**, like the game's mines). To put an item somewhere else, select it (Ctrl or Shift for several), pick a category in **Category for selected items**, press **Set**, then **Rebuild with my changes**. Changed rows are marked `*`. **Back to automatic** undoes it. Your changes are kept when you generate again.
 
 ![Added items: the third row is left out](docs/gui_items.png)
 
@@ -143,7 +145,7 @@ The Universal Arsenal column comes from its Workshop page; it has not been teste
 | "N mods are not downloaded" | Some of the server's mods are not on this PC (maybe you deleted them). Join the server again so the game downloads them. |
 | "Workbench could not load the project or compile scripts" | Usually a broken or half-updated mod. Join the server again to update the mods, close any open Workbench, and try again. The message names a log file with the details. |
 | Nothing happens for more than 20 minutes | The tool stops Workbench by itself after 20 minutes and shows an error. Close other Workbench windows and try again. |
-| A weird item is in the list (a part, a test object) | Untick it in **Added items** and press **Rebuild with my exclusions**. |
+| A weird item is in the list (a part, a test object) | Untick it in **Added items** and press **Rebuild with my changes**. |
 
 ---
 
@@ -160,12 +162,12 @@ Command line, if you prefer it:
 ```powershell
 python arsenal_patch.py --list-sessions                                   # found paths + mod lists
 python arsenal_patch.py --title "My Arsenal Patch" --id MyArsenalPatch    # make the patch
-python arsenal_patch.py --rebuild                                         # after editing excludes.txt
+python arsenal_patch.py --rebuild                                         # after editing excludes.txt or overrides.txt
 python arsenal_patch.py --server-config C:\ArmaServer\config.json          # mod list from a server config
 python arsenal_patch.py --server-config config.json --mods-dir D:\Server\addons   # extra mods folder
 ```
 
-Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\reports\<ID>`: `REPORT.md` (what was added), `COMPARE.md` (before vs after), `compare.csv` (every item, opens in Excel), `excludes.txt` (items you left out).
+Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\reports\<ID>`: `REPORT.md` (what was added), `COMPARE.md` (before vs after), `compare.csv` (every item, opens in Excel), `excludes.txt` (items you left out), `overrides.txt` (categories you changed: prefab, a tab, the category).
 
 ---
 
@@ -236,7 +238,9 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 4. 끝나면 두 탭을 보세요.
    - **Before / after:** 종류별(모자, 상의, 소총 등)로 원래 몇 개였고 패치로 몇 개가 늘었는지. 오른쪽은 모드별 숫자예요.
    - **Added items:** 패치가 추가하는 아이템 전체. **Search**나 **Mod**로 찾을 수 있어요.
-5. **빼고 싶은 아이템이 있으면 (선택):** **In** 칸의 체크를 눌러 비우고(행을 더블클릭해도 돼요) **Rebuild with my exclusions**를 눌러요. 몇 초면 끝나요. Workbench는 다시 안 돌아요. **Exclude shown / Include shown**은 지금 검색된 것 전체를 한 번에 빼거나 넣어요.
+5. **빼고 싶은 아이템이 있으면 (선택):** **In** 칸의 체크를 눌러 비우고(행을 더블클릭해도 돼요) **Rebuild with my changes**를 눌러요. 몇 초면 끝나요. Workbench는 다시 안 돌아요. **Exclude shown / Include shown**은 지금 검색된 것 전체를 한 번에 빼거나 넣어요.
+
+6. **분류 바꾸기 (선택):** 도구는 게임이 자기 아이템을 나누는 방식을 따라 분류해요(예: 지뢰는 게임 지뢰처럼 **EXPLOSIVES**). 다른 곳에 두고 싶으면 아이템을 고르고(Ctrl이나 Shift로 여러 개), **Category for selected items**에서 분류를 고른 뒤 **Set**, 그다음 **Rebuild with my changes**를 눌러요. 바꾼 줄에는 `*` 표시가 붙어요. **Back to automatic**을 누르면 원래대로 돌아가요. 바꾼 내용은 다시 생성해도 유지돼요.
 
 ![Added items: 세 번째 줄이 빠진 상태](docs/gui_items.png)
 
@@ -312,11 +316,11 @@ Universal Arsenal 쪽 내용은 모드 페이지 설명 기준이고, 이 도구
 | "N mods are not downloaded" | 서버 모드 일부가 이 PC에 없어요 (지웠을 수도 있어요). 서버에 다시 접속하면 게임이 받아요. |
 | "Workbench could not load the project or compile scripts" | 대개 모드가 덜 받아졌거나 깨진 경우예요. 서버에 다시 접속해 모드를 업데이트하고, 열려 있는 Workbench를 닫고 다시 해 보세요. 메시지에 자세한 로그 파일 위치가 나와요. |
 | 20분이 넘어도 안 끝나요 | 20분이 지나면 도구가 Workbench를 알아서 끄고 오류를 보여 줘요. 다른 Workbench 창을 닫고 다시 해 보세요. |
-| 이상한 아이템(부품, 테스트용)이 목록에 있어요 | **Added items**에서 체크를 풀고 **Rebuild with my exclusions**를 눌러요. |
+| 이상한 아이템(부품, 테스트용)이 목록에 있어요 | **Added items**에서 체크를 풀고 **Rebuild with my changes**를 눌러요. |
 
 ### 알아둘 점
 
 - 아이템은 미국(US) 카탈로그에 들어가요. 서버에 진영끼리 아이템을 공유하는 모드(예: *All Items To Arsenal*)가 있으면 모든 진영에서 보여요. 없으면 US 카탈로그를 쓰는 진영에서만 보여요.
 - 추가된 아이템의 보급 비용은 0이에요.
 - 아스널 상자마다 보여 주는 종류가 정해져 있어요. 무기 전용 상자에는 장비가 나오지 않아요.
-- 리포트 위치: `문서\My Games\ArmaReforgerWorkbench\ArsenalPatch\reports\<ID>`. `REPORT.md`(추가된 것), `COMPARE.md`(전후 비교), `compare.csv`(전체 목록, 엑셀로 열림), `excludes.txt`(뺀 아이템).
+- 리포트 위치: `문서\My Games\ArmaReforgerWorkbench\ArsenalPatch\reports\<ID>`. `REPORT.md`(추가된 것), `COMPARE.md`(전후 비교), `compare.csv`(전체 목록, 엑셀로 열림), `excludes.txt`(뺀 아이템), `overrides.txt`(바꾼 분류).

@@ -14,7 +14,7 @@ Steps (the GUI, gui.py, does the same):
 Usage:
   python arsenal_patch.py --list-sessions
   python arsenal_patch.py [--session N] [--out DIR] [--title T] [--id ID]
-  python arsenal_patch.py --rebuild          (apply excludes.txt again without running Workbench)
+  python arsenal_patch.py --rebuild          (apply excludes.txt and overrides.txt again without running Workbench)
 No packages needed beyond the Python 3.8+ standard library. Windows only (Workbench is).
 """
 import argparse
@@ -448,6 +448,47 @@ def map_owners(mods):
     return owners
 
 
+# Categories a person can pick in place of the automatic one (SCR_EArsenalItemType names).
+ARSENAL_TYPES = ["HEADWEAR", "TORSO", "VEST_AND_WAIST", "LEGS", "FOOTWEAR", "HANDWEAR", "BACKPACK",
+                 "RADIO_BACKPACK", "RIFLE", "SNIPER_RIFLE", "MACHINE_GUN", "PISTOL", "ROCKET_LAUNCHER",
+                 "WEAPON_ATTACHMENT", "LETHAL_THROWABLE", "NON_LETHAL_THROWABLE", "EXPLOSIVES", "HEAL",
+                 "EQUIPMENT"]
+WEAPON_TYPES = {"RIFLE", "SNIPER_RIFLE", "MACHINE_GUN", "PISTOL", "ROCKET_LAUNCHER"}
+
+
+def mode_for(new_type, auto_type, auto_mode):
+    """Item mode to write when a person changes the category. The mode decides how the arsenal
+    treats the item (a gun, an attachment, a consumable), so it must follow the new category."""
+    if new_type == auto_type:
+        return auto_mode
+    if new_type in WEAPON_TYPES:
+        return "WEAPON"
+    if new_type == "WEAPON_ATTACHMENT":
+        return "ATTACHMENT"
+    if new_type == "HEAL":
+        return "CONSUMABLE"
+    return "DEFAULT"
+
+
+def read_overrides(path):
+    """prefab path -> category the person picked (overrides.txt: prefab<TAB>TYPE per line)."""
+    if not os.path.isfile(path):
+        return {}
+    out = {}
+    for line in open(path, encoding="utf8"):
+        parts = line.rstrip("\n").split("\t")
+        if len(parts) == 2 and not line.startswith("#") and parts[1] in ARSENAL_TYPES:
+            out[parts[0].strip()] = parts[1]
+    return out
+
+
+def write_overrides(path, overrides):
+    with open(path, "w", encoding="utf8", newline="\n") as f:
+        f.write("# Categories changed by hand: prefab<TAB>TYPE. Kept across runs. Press Rebuild to apply.\n")
+        for prefab in sorted(overrides):
+            f.write(f"{prefab}\t{overrides[prefab]}\n")
+
+
 def read_excludes(path):
     if not os.path.isfile(path):
         return set()
@@ -489,6 +530,10 @@ def build_patch(work_dir, session, out_dir, title, project_id, log=print):
         raise RuntimeError("No item list yet: run the generator first.")
 
     excludes = read_excludes(os.path.join(rdir, "excludes.txt"))
+    overrides = read_overrides(os.path.join(rdir, "overrides.txt"))
+    auto = {res: t for res, t, _ in items_all}
+    items_all = [(res, overrides.get(res.split("}", 1)[1], t), mode_for(overrides.get(res.split("}", 1)[1], t), t, m))
+                 for res, t, m in items_all]
     owners = map_owners(session.mods)
 
     def owner(path):
@@ -509,12 +554,13 @@ def build_patch(work_dir, session, out_dir, title, project_id, log=print):
     rows = [{"prefab": p, "mod": owner(p)[0], "type": t, "status": "before"} for p, t in before.items()]
     for res, t, _ in items_all:
         p = res.split("}", 1)[1]
-        rows.append({"prefab": p, "mod": owner(p)[0], "type": t,
+        rows.append({"prefab": p, "mod": owner(p)[0], "type": t, "auto": auto[res],
                      "status": "excluded" if p in excludes else "added"})
     json.dump({"guid": guid, "title": title, "out": out_dir, "rows": rows},
               open(os.path.join(rdir, "result.json"), "w", encoding="utf8"))
     write_reports(rdir, title, guid, deps, rows)
-    log(f"Patch: {len(items)} items ({len(excludes)} excluded), {len(deps)} dependencies -> {out_dir}")
+    log(f"Patch: {len(items)} items ({len(excludes)} excluded, {len(overrides)} recategorized), "
+        f"{len(deps)} dependencies -> {out_dir}")
     return rdir
 
 
@@ -612,7 +658,7 @@ def main():
     ap.add_argument("--id", default=None, help='addon ID, letters and digits (default "ArsenalPatch")')
     for key in USER_PATHS:
         ap.add_argument("--" + key.replace("_", "-"), dest=key, help=f"set the {key} path by hand (saved)")
-    ap.add_argument("--rebuild", action="store_true", help="rewrite the patch from the last run (after editing excludes.txt)")
+    ap.add_argument("--rebuild", action="store_true", help="rewrite the patch from the last run (after editing excludes.txt or overrides.txt)")
     args = ap.parse_args()
 
     settings = load_settings()
