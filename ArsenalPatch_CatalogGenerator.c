@@ -13,6 +13,9 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 	protected static const string OUTPUT_BEFORE = "$profile:ArsenalPatch_before.tsv";
 
 	protected ref map<string, string> m_mKnownTypes = new map<string, string>();
+
+	// ARMBAND is not a vanilla category; a mod adds it. Use it only when the catalogs already do.
+	protected bool m_bArmbandKnown;
 	protected ref map<string, string> m_mKnownModes = new map<string, string>();
 	protected ref map<string, ResourceName> m_mKnownRes = new map<string, ResourceName>();
 
@@ -33,7 +36,7 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		"/tripods/", "/cannons/", "/warheads/", "/tents/", "/food/", "/vehparts/", "/wheels/",
 		// Mortars and odd "weapons" (a camera) carry a WeaponComponent and would show up as
 		// launchers or machine guns. A VBIED and mine dispensers are not arsenal items.
-		"/mortars/", "prefabs/weapons/misc/", "/cameras/", "vbied", "vulcano", "dispenser",
+		"/mortars/", "prefabs/weapons/misc/", "/details/", "bayonet_lug", "/cameras/", "vbied", "vulcano", "dispenser",
 		"pintle", "bowmount", "coax", "mounted", "dummy", "test", "tutorial", "example", "sample"
 	};
 
@@ -90,6 +93,7 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		// Every prefab any entity catalog already lists (merged view of all addons' overrides).
 		set<string> known = new set<string>();
 		m_mKnownTypes.Clear();
+		m_bArmbandKnown = false;
 		int catalogCount;
 		foreach (ResourceName conf : confs)
 		{
@@ -271,6 +275,8 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 			if (!type.IsEmpty())
 			{
 				m_mKnownTypes.Set(prefab.GetPath(), type);
+				if (type == "ARMBAND")
+					m_bArmbandKnown = true;
 				m_mKnownModes.Set(prefab.GetPath(), mode);
 				m_mKnownRes.Set(prefab.GetPath(), prefab);
 			}
@@ -434,10 +440,11 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		if (cloth)
 		{
 			BaseContainer area = cloth.GetObject("AreaType");
-			if (!area)
-				return string.Empty;
+			string areaName;
+			if (area)
+				areaName = area.GetClassName();
 
-			switch (area.GetClassName())
+			switch (areaName)
 			{
 				case "LoadoutHeadCoverArea": return "HEADWEAR";
 				case "LoadoutJacketArea": return "TORSO";
@@ -448,10 +455,30 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 				case "LoadoutHandwearSlotArea": return "HANDWEAR";
 			}
 
-			return string.Empty;
+			// Worn gear with its own slot or none (night vision, watches, pouches, holsters, armbands,
+			// helmet add-ons): the game's catalogs list these as EQUIPMENT, or ARMBAND where a mod
+			// adds that category. Use what the catalogs taught us, else EQUIPMENT.
+			if (lowerPath.Contains("/armbands/") && m_bArmbandKnown)
+				return "ARMBAND";
+
+			string wornLearned = ClassifyLearned(src, mode);
+			if (wornLearned == "EQUIPMENT" || wornLearned == "ARMBAND")
+				return wornLearned;
+
+			mode = "DEFAULT";
+			return "EQUIPMENT";
 		}
 
 		IEntityComponentSource weapon = SCR_BaseContainerTools.FindComponentSource(src, WeaponComponent);
+
+		// Underbarrel grenade launchers are weapons too, but they mount on a rifle: the game lists
+		// its own (GP-25) as an attachment.
+		if (weapon && lowerPath.Contains("/attachments/"))
+		{
+			mode = "ATTACHMENT";
+			return "WEAPON_ATTACHMENT";
+		}
+
 		if (weapon)
 		{
 			EWeaponType weaponType;
@@ -460,7 +487,14 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 
 			switch (weaponType)
 			{
-				case EWeaponType.WT_RIFLE: return "RIFLE";
+				case EWeaponType.WT_RIFLE:
+				{
+					// The game files its hand-held grenade launchers (M79, M320) as pistols.
+					if (lowerPath.Contains("/grenadelaunchers/"))
+						return "PISTOL";
+
+					return "RIFLE";
+				}
 				case EWeaponType.WT_SNIPERRIFLE: return "SNIPER_RIFLE";
 				case EWeaponType.WT_MACHINEGUN: return "MACHINE_GUN";
 				case EWeaponType.WT_HANDGUN: return "PISTOL";
@@ -515,6 +549,13 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 	{
 		switch (type)
 		{
+			// An underbarrel launcher learned as a rifle is still an attachment.
+			case "RIFLE":
+			case "SNIPER_RIFLE":
+			case "MACHINE_GUN":
+			case "PISTOL":
+			case "ROCKET_LAUNCHER":
+				return !lowerPath.Contains("/attachments/");
 			case "LETHAL_THROWABLE":
 			case "NON_LETHAL_THROWABLE":
 				return lowerPath.Contains("/grenades/") || lowerPath.Contains("/throwables/");
