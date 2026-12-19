@@ -401,8 +401,11 @@ class App(tk.Tk):
             put(self.tree_type, t, by_type[t])
             total = [total[0] + by_type[t][0], total[1] + by_type[t][1]]
         put(self.tree_type, "TOTAL (clothing + weapons)", total)
-        for t in sorted(t for t in by_type if t not in ap.MAIN_TYPES):
+        others = sorted(t for t in by_type if t not in ap.MAIN_TYPES)
+        for t in others:
             put(self.tree_type, t, by_type[t])
+        everything = [sum(by_type[t][0] for t in by_type), sum(by_type[t][1] for t in by_type)]
+        put(self.tree_type, "TOTAL (everything)", everything)
         for mod in sorted((m for m in by_mod if by_mod[m][1]), key=lambda m: -by_mod[m][1]):
             put(self.tree_mod, mod, by_mod[mod])
 

@@ -1,5 +1,6 @@
 // Arsenal Patch catalog generator (Workbench plugin, ResourceManager module).
-// Finds every clothing/weapon prefab in the loaded addons that no entity catalog lists, and writes
+// Finds every pick-up item prefab (clothing, weapons, equipment, attachments, medical, explosives,
+// throwables, drones...) in the loaded addons that no entity catalog lists, and writes
 // them to $profile:ArsenalPatch_items.tsv (and what the catalogs already have to
 // $profile:ArsenalPatch_before.tsv). arsenal_patch.py starts Workbench with this plugin and turns
 // the list into a catalog override addon. It also works from the Resource Manager Plugins menu.
@@ -12,16 +13,34 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 	protected static const string OUTPUT_BEFORE = "$profile:ArsenalPatch_before.tsv";
 
 	protected ref map<string, string> m_mKnownTypes = new map<string, string>();
+	protected ref map<string, string> m_mKnownModes = new map<string, string>();
+	protected ref map<string, ResourceName> m_mKnownRes = new map<string, ResourceName>();
 
-	// Folder names that hold parts, not whole items. A magazine or a G36 handguard can carry a
-	// WeaponComponent and would otherwise show up as a rifle.
+	// Learned from the items the catalogs already have: the arsenal "TYPE\tMODE" for an exact set
+	// of components.
+	protected ref map<string, string> m_mBySignature = new map<string, string>();
+
+	// Items the tool picked up but could not classify, for review.
+	protected static const string OUTPUT_SKIPPED = "$profile:ArsenalPatch_skipped.tsv";
+
+	// Folder names that hold parts, not whole items. A G36 handguard can carry a WeaponComponent
+	// and would otherwise show up as a rifle. Magazines and ammo come with their weapon.
 	protected static const ref array<string> SKIP_PATH_PARTS = {
-		"_base.et", "/base_", "/core/", "/_", "/parts/", "/magazines/", "/magazine/", "/attachments/",
-		"/accessories/", "/ammo/", "/optics/", "/suppressors/", "/muzzles/", "/bayonets/", "/proxy/",
-		"/dummy/", "/test/", "/debug/",
-		// Vehicle and emplacement guns, mines and artillery are not hand-held arsenal items.
-		"/heavyweapons/", "/mortars/", "/howitzers/", "/explosives/", "/statics/", "/turrets/", "/vehicles/",
-		"pintle", "bowmount", "coax", "mounted", "deployable", "dummy", "test", "tutorial", "example", "sample"
+		"_base.et", "/base_", "/core/", "/_", "/parts/", "/magazines/", "/magazine/", "/ammo/", "/proxy/",
+		"/dummy/", "/test/", "/debug/", "/handguards/", "/stocks/", "/barrels/", "/receivers/",
+		// Vehicle and emplacement guns and artillery are not hand-held arsenal items.
+		"/heavyweapons/", "/howitzers/", "/statics/", "/turrets/", "/aircraftweapons/", "/vehweapons/",
+		"/tripods/", "/cannons/", "/warheads/", "/tents/", "/food/", "/vehparts/", "/wheels/",
+		"pintle", "bowmount", "coax", "mounted", "dummy", "test", "tutorial", "example", "sample"
+	};
+
+	// Item types worth adding. Others the catalogs use (VEHICLE, HELICOPTER, MORTARS) are not
+	// things a player takes out of an arsenal box.
+	protected static const ref array<string> ITEM_TYPES = {
+		"HEADWEAR", "TORSO", "LEGS", "FOOTWEAR", "VEST_AND_WAIST", "BACKPACK", "HANDWEAR",
+		"RIFLE", "SNIPER_RIFLE", "MACHINE_GUN", "PISTOL", "ROCKET_LAUNCHER",
+		"EQUIPMENT", "WEAPON_ATTACHMENT", "HEAL", "EXPLOSIVES", "LETHAL_THROWABLE", "NON_LETHAL_THROWABLE",
+		"RADIO_BACKPACK", "ARMBAND"
 	};
 
 	//------------------------------------------------------------------------------------------------
@@ -70,6 +89,8 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 			CollectCatalogPrefabs(conf, known);
 		}
 
+		LearnFromCatalogs();
+
 		int t1 = System.GetTickCount();
 
 		FileHandle before = FileIO.OpenFile(OUTPUT_BEFORE, FileMode.WRITE);
@@ -90,15 +111,17 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 			return;
 		}
 
+		FileHandle skipped = FileIO.OpenFile(OUTPUT_SKIPPED, FileMode.WRITE);
+
 		int candidates, written, noType, loadFail;
 		foreach (ResourceName res : prefabs)
 		{
 			string path = res.GetPath();
-			if (!path.StartsWith("Prefabs/Characters/") && !path.StartsWith("Prefabs/Weapons/"))
-				continue;
-
 			string lower = path;
 			lower.ToLower();
+			if (!IsItemFolder(lower))
+				continue;
+
 			if (HasSkipPart(lower))
 				continue;
 
@@ -128,11 +151,28 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 				continue;
 			}
 
-			string mode;
-			string type = Classify(src, mode);
-			if (type.IsEmpty())
+			// Soldiers and vehicles have inventories too, but they are not items.
+			typename entityType = src.GetClassName().ToType();
+			if (entityType && (entityType.IsInherited(ChimeraCharacter) || entityType.IsInherited(Vehicle)))
 			{
 				noType++;
+				continue;
+			}
+
+			// Magazines come with their weapon.
+			if (SCR_BaseContainerTools.FindComponentSource(src, MagazineComponent))
+			{
+				noType++;
+				continue;
+			}
+
+			string mode;
+			string type = Classify(src, lower, mode);
+			if (type.IsEmpty() || !ITEM_TYPES.Contains(type))
+			{
+				noType++;
+				if (skipped)
+					skipped.WriteLine(res + "\t" + type + "\t" + Signature(src));
 				continue;
 			}
 
@@ -141,7 +181,10 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		}
 
 		file.Close();
+		if (skipped)
+			skipped.Close();
 
+		PrintFormat("[ARSENAL_PATCH] learned %1 component sets", m_mBySignature.Count());
 		PrintFormat("[ARSENAL_PATCH] prefabs %1, catalogs %2, known %3, candidates %4, written %5, no type %6, load fail %7 | scan %8 ms, classify %9 ms",
 			prefabs.Count(), catalogCount, known.Count(), candidates, written, noType, loadFail, t1 - t0, System.GetTickCount() - t1);
 		Print("[ARSENAL_PATCH] done -> " + OUTPUT);
@@ -203,16 +246,22 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 				continue;
 
 			known.Insert(prefab.GetPath());
-			string type = GetArsenalType(entry);
+			string mode;
+			string type = GetArsenalType(entry, mode);
 			if (!type.IsEmpty())
+			{
 				m_mKnownTypes.Set(prefab.GetPath(), type);
+				m_mKnownModes.Set(prefab.GetPath(), mode);
+				m_mKnownRes.Set(prefab.GetPath(), prefab);
+			}
 		}
 	}
 
 	//------------------------------------------------------------------------------------------------
 	//! The arsenal item type of a catalog entry, or empty when it has no SCR_ArsenalItem data.
-	protected string GetArsenalType(BaseContainer entry)
+	protected string GetArsenalType(BaseContainer entry, out string mode)
 	{
+		mode = "DEFAULT";
 		if (entry.GetVarIndex("m_aEntityDataList") < 0)
 			return string.Empty;
 
@@ -232,6 +281,14 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 			if (name.IsEmpty())
 				name = type.ToString();
 
+			int itemMode;
+			if (data.Get("m_eItemMode", itemMode))
+			{
+				mode = typename.EnumToString(SCR_EArsenalItemMode, itemMode);
+				if (mode.IsEmpty())
+					mode = itemMode.ToString();
+			}
+
 			return name;
 		}
 
@@ -239,8 +296,112 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! Returns the SCR_EArsenalItemType name, or empty when the prefab is not a wearable or weapon.
-	protected string Classify(IEntitySource src, out string mode)
+	//! Sorted component class names of a prefab: items built the same way get the same arsenal type.
+	protected string Signature(IEntitySource src)
+	{
+		array<string> names = {};
+		for (int i, count = src.GetComponentCount(); i < count; i++)
+		{
+			IEntityComponentSource component = src.GetComponent(i);
+			if (component)
+				names.Insert(component.GetClassName());
+		}
+
+		names.Sort();
+		string signature;
+		foreach (int i, string name : names)
+		{
+			if (i > 0)
+				signature += ",";
+
+			signature += name;
+		}
+
+		return signature;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Learns how the existing catalogs classify items, from the components of every listed prefab.
+	protected void LearnFromCatalogs()
+	{
+		m_mBySignature.Clear();
+
+		map<string, ref map<string, int>> bySignature = new map<string, ref map<string, int>>();
+
+		foreach (string path, ResourceName res : m_mKnownRes)
+		{
+			Resource prefab = Resource.Load(res);
+			if (!prefab || !prefab.IsValid())
+				continue;
+
+			IEntitySource src = SCR_BaseContainerTools.FindEntitySource(prefab);
+			if (!src)
+				continue;
+
+			string value = m_mKnownTypes.Get(path) + "\t" + m_mKnownModes.Get(path);
+			string signature = Signature(src);
+			Count(bySignature, signature, value);
+		}
+
+		foreach (string signature, map<string, int> counts : bySignature)
+		{
+			m_mBySignature.Set(signature, Majority(counts, 1, 0.5));
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void Count(notnull map<string, ref map<string, int>> table, string key, string value)
+	{
+		map<string, int> counts = table.Get(key);
+		if (!counts)
+		{
+			counts = new map<string, int>();
+			table.Set(key, counts);
+		}
+
+		counts.Set(value, counts.Get(value) + 1);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The most common value if it has at least minTotal samples and minShare of them, else empty.
+	protected string Majority(notnull map<string, int> counts, int minTotal, float minShare)
+	{
+		int total, best;
+		string bestValue;
+		foreach (string value, int count : counts)
+		{
+			total += count;
+			if (count > best)
+			{
+				best = count;
+				bestValue = value;
+			}
+		}
+
+		if (total < minTotal || best < total * minShare)
+			return string.Empty;
+
+		return bestValue;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Type learned from the catalogs: an item with exactly the same components already listed.
+	protected string ClassifyLearned(IEntitySource src, out string mode)
+	{
+		string signature = Signature(src);
+		string value = m_mBySignature.Get(signature);
+		if (value.IsEmpty())
+			return string.Empty;
+
+		array<string> parts = {};
+		value.Split("\t", parts, false);
+		mode = parts[1];
+		return parts[0];
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Returns the SCR_EArsenalItemType name, or empty when the item cannot be classified.
+	protected string Classify(IEntitySource src, string lowerPath, out string mode)
 	{
 		mode = "DEFAULT";
 
@@ -281,10 +442,62 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 				case EWeaponType.WT_ROCKETLAUNCHER: return "ROCKET_LAUNCHER";
 			}
 
-			return string.Empty;
+			// Grenades, mines and the like: decided below.
+			mode = "DEFAULT";
 		}
 
-		return string.Empty;
+		// Clothing folders hold only clothing; anything else there (bodies, faction setups) is not an item.
+		if (lowerPath.StartsWith("prefabs/characters/"))
+			return string.Empty;
+
+		string learned = ClassifyLearned(src, mode);
+		if (!learned.IsEmpty())
+			return learned;
+
+		mode = "DEFAULT";
+		if (lowerPath.Contains("/grenades/"))
+		{
+			if (lowerPath.Contains("smoke") || lowerPath.Contains("flash") || lowerPath.Contains("flare") || lowerPath.Contains("stun") || lowerPath.Contains("signal"))
+				return "NON_LETHAL_THROWABLE";
+
+			return "LETHAL_THROWABLE";
+		}
+
+		if (lowerPath.Contains("/explosives/") || lowerPath.Contains("/mines/") || lowerPath.Contains("/detonators/"))
+			return "EXPLOSIVES";
+
+		if (lowerPath.Contains("/medicine/") || lowerPath.Contains("/medical/"))
+			return "HEAL";
+
+		if (lowerPath.Contains("/attachments/"))
+		{
+			mode = "ATTACHMENT";
+			return "WEAPON_ATTACHMENT";
+		}
+
+		// Weapon folders also hold launchers' rockets and other parts: only take what was named above.
+		if (lowerPath.StartsWith("prefabs/weapons/") && !IsDrone(lowerPath))
+			return string.Empty;
+
+		// Anything else a player can pick up from the Items folders, and drones: plain equipment.
+		return "EQUIPMENT";
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected bool IsDrone(string lowerPath)
+	{
+		string name = lowerPath.Substring(lowerPath.LastIndexOf("/") + 1, lowerPath.Length() - lowerPath.LastIndexOf("/") - 1);
+		return name.Contains("drone") || name.Contains("uav") || name.Contains("fpv");
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Where arsenal items live. Drones are taken from any folder, since mods put them in different places.
+	protected bool IsItemFolder(string lowerPath)
+	{
+		if (lowerPath.StartsWith("prefabs/characters/") || lowerPath.StartsWith("prefabs/weapons/") || lowerPath.StartsWith("prefabs/items/"))
+			return true;
+
+		return lowerPath.StartsWith("prefabs/") && IsDrone(lowerPath);
 	}
 }
 #endif

@@ -2,9 +2,9 @@
 
 **한국어 설명은 [아래](#한국어-설명)에 있어요.**
 
-Makes every clothing and weapon item of an Arma Reforger server's mods show up in the arsenal.
+Makes the clothing, weapons and equipment of an Arma Reforger server's mods show up in the arsenal: clothes, guns, weapon attachments, grenades, mines, medical items, radios, navigation gear and drones.
 
-**Why items are missing:** an arsenal only shows items that are written in a list called an *entity catalog*. Many mods add clothes and guns but never add them to that list, so you can find them in the editor but never in the arsenal.
+**Why items are missing:** an arsenal only shows items that are written in a list called an *entity catalog*. Many mods add clothes, guns and gear but never add them to that list, so you can find them in the editor but never in the arsenal.
 
 **What this tool does:** it looks through all the server's mods, finds every item that is not in any list, and makes a small extra mod (a *patch*) that adds them. The server loads that patch like any other mod. Nothing new runs during the game.
 
@@ -151,8 +151,8 @@ The Universal Arsenal column comes from its Workshop page; it has not been teste
 
 1. **Mod list:** in the game's log (`Documents\My Games\ArmaReforger\logs\...\console.log`) the mods loaded after the line `Server Join Data` are exactly the server's mods.
 2. **Generator project:** the tool makes a Workbench project that uses exactly those mods and puts its plugin `ArsenalPatch_CatalogGenerator.c` in it. Then it starts Workbench with `-wbModule=ResourceManager -plugin=ArsenalPatch_CatalogGenerator`, which runs the plugin and closes Workbench.
-3. **Plugin:** loads every entity catalog **merged the way the game merges them** (reading the files as text would only see the last mod's copy), then checks every prefab under `Prefabs/Characters/` and `Prefabs/Weapons/`. A prefab that no catalog lists is kept when it can go into the inventory and either has a clothing slot (head, torso, legs, boots, vest, backpack, gloves) or is a hand weapon (rifle, sniper rifle, machine gun, pistol, launcher). Base prefabs, parts, magazines, attachments, mounted and vehicle guns, mortars, mines, test and tutorial objects are skipped.
-4. **Patch:** one file, `Configs/EntityCatalog/US/InventoryItems_EntityCatalog_US.conf`, that overrides the vanilla US item catalog by its GUID `5F7EC52FC40A03E2`. The game merges every mod's version of that catalog, so the patch only adds. Items cost 0 supplies.
+3. **Plugin:** loads every entity catalog **merged the way the game merges them** (reading the files as text would only see the last mod's copy), then checks every prefab under `Prefabs/Characters/` (clothing), `Prefabs/Weapons/` (weapons, attachments, grenades, explosives) and `Prefabs/Items/` (equipment), plus anything named drone, UAV or FPV in any folder. A prefab that no catalog lists is kept when it can go into the inventory. Its arsenal type comes from its clothing slot or weapon type; otherwise from a catalog item built from exactly the same components; otherwise from its folder (medicine, explosives, attachments, grenades), and anything else from the Items folders or a drone becomes plain equipment. Soldiers, vehicles, base prefabs, parts, magazines, mounted guns, tripods, tents, food, test and tutorial objects are skipped. Items it found but could not place are listed in `skipped.tsv` in the report folder.
+4. **Patch:** one file, `Configs/EntityCatalog/US/InventoryItems_EntityCatalog_US.conf`, that overrides the vanilla US item catalog by its GUID `5F7EC52FC40A03E2`. The game merges every mod's version of that catalog, so the patch only adds. Items cost 0 supplies. Each arsenal box still shows only the item types it is set up for, so a box made for weapons will not show equipment.
 5. **Other factions:** items land in the US catalog. If the server also runs a mod that shares items between factions (for example *All Items To Arsenal*), every faction gets them. Without one, only factions that use the US catalog do.
 
 Command line, if you prefer it:
@@ -171,9 +171,9 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 
 ## 한국어 설명
 
-서버 모드에 들어 있는 **옷과 무기를 전부 아스널(보급함)에 나오게** 해 주는 도구예요.
+서버 모드에 들어 있는 **옷, 무기, 장비를 아스널(보급함)에 나오게** 해 주는 도구예요. 옷, 총, 부착물(조준경 등), 수류탄, 지뢰, 의료품, 무전기, 항법 장비, 드론까지 찾아요.
 
-**왜 안 보이나요?** 아스널은 *엔티티 카탈로그*라는 목록에 적힌 아이템만 보여 줘요. 그런데 옷이나 총을 추가하면서 이 목록에는 안 적는 모드가 많아요. 그래서 에디터에는 있는데 아스널에서는 안 보여요.
+**왜 안 보이나요?** 아스널은 *엔티티 카탈로그*라는 목록에 적힌 아이템만 보여 줘요. 그런데 옷이나 총, 장비를 추가하면서 이 목록에는 안 적는 모드가 많아요. 그래서 에디터에는 있는데 아스널에서는 안 보여요.
 
 **이 도구가 하는 일:** 서버 모드를 전부 살펴서 목록에 없는 아이템을 찾고, 그걸 목록에 추가하는 작은 모드(*패치*)를 만들어요. 서버는 이 패치를 다른 모드처럼 불러오기만 하면 돼요. 게임 중에 따로 도는 코드는 없어요.
 
@@ -318,4 +318,5 @@ Universal Arsenal 쪽 내용은 모드 페이지 설명 기준이고, 이 도구
 
 - 아이템은 미국(US) 카탈로그에 들어가요. 서버에 진영끼리 아이템을 공유하는 모드(예: *All Items To Arsenal*)가 있으면 모든 진영에서 보여요. 없으면 US 카탈로그를 쓰는 진영에서만 보여요.
 - 추가된 아이템의 보급 비용은 0이에요.
+- 아스널 상자마다 보여 주는 종류가 정해져 있어요. 무기 전용 상자에는 장비가 나오지 않아요.
 - 리포트 위치: `문서\My Games\ArmaReforgerWorkbench\ArsenalPatch\reports\<ID>`. `REPORT.md`(추가된 것), `COMPARE.md`(전후 비교), `compare.csv`(전체 목록, 엑셀로 열림), `excludes.txt`(뺀 아이템).

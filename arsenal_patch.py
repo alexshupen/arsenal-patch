@@ -1,4 +1,4 @@
-"""Arsenal Patch: put every clothing and weapon item of a server's mods into the arsenal.
+"""Arsenal Patch: put the clothing, weapons and equipment of a server's mods into the arsenal.
 
 Arsenals only show items that an entity catalog lists, and many mods ship items without one.
 This tool finds those items with Arma Reforger Tools (Workbench, run in the background) and writes
@@ -555,7 +555,7 @@ def write_reports(rdir, title, guid, deps, rows):
     lines.append(row("**Total**", total))
     others = sorted(t for t in by_type if t not in MAIN_TYPES)
     if others:
-        lines += ["", "## Other catalog items (unchanged)", ""] + head + [row(t, by_type[t]) for t in others]
+        lines += ["", "## Equipment and other items", ""] + head + [row(t, by_type[t]) for t in others]
     lines += ["", "## By mod (mods that gain items)", ""] + head
     for mod in sorted((m for m in by_mod if by_mod[m][1]), key=lambda m: -by_mod[m][1]):
         lines.append(row(mod, by_mod[mod]))
@@ -587,6 +587,9 @@ def generate(env, session, out_dir, title, project_id, log=print):
     shutil.copy(items, os.path.join(rdir, "items.tsv"))
     if os.path.isfile(before):
         shutil.copy(before, os.path.join(rdir, "before.tsv"))
+    skipped = os.path.join(os.path.dirname(items), "ArsenalPatch_skipped.tsv")
+    if os.path.isfile(skipped):
+        shutil.copy(skipped, os.path.join(rdir, "skipped.tsv"))
     json.dump({"log": session.log, "when": session.when, "server": session.server, "mods": session.mods},
               open(os.path.join(rdir, "session.json"), "w", encoding="utf8"), indent=1)
     return build_patch(env["work_dir"], session, out_dir, title, project_id, log)
