@@ -2,7 +2,7 @@
 
 **한국어 설명은 [아래](#한국어-설명)에 있어요.**
 
-Makes the clothing, weapons and equipment of an Arma Reforger server's mods show up in the arsenal: clothes, guns, weapon attachments, grenades, mines, medical items, radios, navigation gear and drones.
+Makes the clothing, weapons and equipment of an Arma Reforger server's mods show up in the arsenal: clothes, guns, weapon attachments, grenades, mines, medical items, radios, night vision, pouches, armbands, navigation gear and drones.
 
 **Why items are missing:** an arsenal only shows items that are written in a list called an *entity catalog*. Many mods add clothes, guns and gear but never add them to that list, so you can find them in the editor but never in the arsenal.
 
@@ -71,7 +71,7 @@ The tool needs to know which mods the server runs, and those mods must be downlo
 
 6. **Changing an item's category (optional):** the tool picks each item's category the way the game files its own items (for example mines go under **EXPLOSIVES**, like the game's mines). To put an item somewhere else, select it (Ctrl or Shift for several), pick a category in **Category for selected items**, press **Set**, then **Rebuild with my changes**. Changed rows are marked `*`. **Back to automatic** undoes it. Your changes are kept when you generate again.
 
-![Added items: the third row is left out](docs/gui_items.png)
+![Added items: one row is left out (empty box) and one category is changed (marked *)](docs/gui_items.png)
 
 **When the server's mods change** (mods added, removed or updated): open the tool and press **Generate** again with the updated `config.json` (or join the server again, press **Refresh** and pick the newest `server:` line). Use the same ID, so the patch keeps its identity and you update the same Workshop item.
 
@@ -146,6 +146,8 @@ The Universal Arsenal column comes from its Workshop page; it has not been teste
 | "Workbench could not load the project or compile scripts" | Usually a broken or half-updated mod. Join the server again to update the mods, close any open Workbench, and try again. The message names a log file with the details. |
 | Nothing happens for more than 20 minutes | The tool stops Workbench by itself after 20 minutes and shows an error. Close other Workbench windows and try again. |
 | A weird item is in the list (a part, a test object) | Untick it in **Added items** and press **Rebuild with my changes**. |
+| An item shows up under the wrong arsenal category | Change it with **Category for selected items** (Part 2, step 6) and press **Rebuild with my changes**. |
+| A loadout editor mod freezes or shows NaN errors when its gun list opens | Some loadout editors build a preview of every gun at once; with a much bigger arsenal one very slow frame can break their camera (seen with Bacon Loadout Editor in the developer build of Workbench). It is a bug in that mod, not in the patch. Leaving out guns you do not need makes it less likely. |
 
 ---
 
@@ -173,7 +175,7 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 
 ## 한국어 설명
 
-서버 모드에 들어 있는 **옷, 무기, 장비를 아스널(보급함)에 나오게** 해 주는 도구예요. 옷, 총, 부착물(조준경 등), 수류탄, 지뢰, 의료품, 무전기, 항법 장비, 드론까지 찾아요.
+서버 모드에 들어 있는 **옷, 무기, 장비를 아스널(보급함)에 나오게** 해 주는 도구예요. 옷, 총, 부착물(조준경 등), 수류탄, 지뢰, 의료품, 무전기, 야시경, 파우치, 완장, 항법 장비, 드론까지 찾아요.
 
 **왜 안 보이나요?** 아스널은 *엔티티 카탈로그*라는 목록에 적힌 아이템만 보여 줘요. 그런데 옷이나 총, 장비를 추가하면서 이 목록에는 안 적는 모드가 많아요. 그래서 에디터에는 있는데 아스널에서는 안 보여요.
 
@@ -242,7 +244,7 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 
 6. **분류 바꾸기 (선택):** 도구는 게임이 자기 아이템을 나누는 방식을 따라 분류해요(예: 지뢰는 게임 지뢰처럼 **EXPLOSIVES**). 다른 곳에 두고 싶으면 아이템을 고르고(Ctrl이나 Shift로 여러 개), **Category for selected items**에서 분류를 고른 뒤 **Set**, 그다음 **Rebuild with my changes**를 눌러요. 바꾼 줄에는 `*` 표시가 붙어요. **Back to automatic**을 누르면 원래대로 돌아가요. 바꾼 내용은 다시 생성해도 유지돼요.
 
-![Added items: 세 번째 줄이 빠진 상태](docs/gui_items.png)
+![Added items: 한 줄은 빠지고(빈 칸) 한 줄은 분류가 바뀐 상태(* 표시)](docs/gui_items.png)
 
 **서버 모드가 바뀌면** (추가, 삭제, 업데이트): 바뀐 `config.json`으로 도구에서 **Generate**를 다시 눌러요 (또는 서버에 다시 접속하고 **Refresh** → 가장 최근 `server:` 줄 → **Generate**). **ID는 그대로** 두세요. 그래야 같은 패치로 인식돼서 같은 워크숍 항목을 업데이트할 수 있어요.
 
@@ -317,10 +319,13 @@ Universal Arsenal 쪽 내용은 모드 페이지 설명 기준이고, 이 도구
 | "Workbench could not load the project or compile scripts" | 대개 모드가 덜 받아졌거나 깨진 경우예요. 서버에 다시 접속해 모드를 업데이트하고, 열려 있는 Workbench를 닫고 다시 해 보세요. 메시지에 자세한 로그 파일 위치가 나와요. |
 | 20분이 넘어도 안 끝나요 | 20분이 지나면 도구가 Workbench를 알아서 끄고 오류를 보여 줘요. 다른 Workbench 창을 닫고 다시 해 보세요. |
 | 이상한 아이템(부품, 테스트용)이 목록에 있어요 | **Added items**에서 체크를 풀고 **Rebuild with my changes**를 눌러요. |
+| 아이템이 아스널의 엉뚱한 분류에 있어요 | **Category for selected items**로 분류를 바꾸고(2부 6번) **Rebuild with my changes**를 눌러요. |
+| 로드아웃 에디터 모드에서 총기 목록을 열면 멈추거나 NaN 오류가 나요 | 일부 로드아웃 에디터는 총기 미리보기를 한꺼번에 만들어요. 아스널이 크게 늘면 한 프레임이 아주 느려져 카메라 계산이 깨질 수 있어요 (Workbench 개발자 빌드에서 Bacon Loadout Editor로 확인). 패치가 아니라 그 모드의 버그예요. 필요 없는 총을 빼면 덜 일어나요. |
 
 ### 알아둘 점
 
 - 아이템은 미국(US) 카탈로그에 들어가요. 서버에 진영끼리 아이템을 공유하는 모드(예: *All Items To Arsenal*)가 있으면 모든 진영에서 보여요. 없으면 US 카탈로그를 쓰는 진영에서만 보여요.
 - 추가된 아이템의 보급 비용은 0이에요.
+- 분류는 게임이 자기 아이템을 나누는 방식을 따라요. 착용 장비 중 주 슬롯이 없는 것(야시경, 시계, 파우치, 권총집, 헬멧 부착물)은 장비(EQUIPMENT), 완장은 ARMBAND, 총열 아래 유탄발사기는 부착물, 지뢰·폭약은 EXPLOSIVES로 들어가요.
 - 아스널 상자마다 보여 주는 종류가 정해져 있어요. 무기 전용 상자에는 장비가 나오지 않아요.
 - 리포트 위치: `문서\My Games\ArmaReforgerWorkbench\ArsenalPatch\reports\<ID>`. `REPORT.md`(추가된 것), `COMPARE.md`(전후 비교), `compare.csv`(전체 목록, 엑셀로 열림), `excludes.txt`(뺀 아이템), `overrides.txt`(바꾼 분류).

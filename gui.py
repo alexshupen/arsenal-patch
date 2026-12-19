@@ -146,7 +146,7 @@ class App(tk.Tk):
                              "name into the Resource Browser search box in Workbench. Its picture shows there.",
                   wraplength=900, justify="left").pack(fill="x", padx=4, pady=(2, 4), before=frame)
         self.tree_items = ttk.Treeview(frame, columns=("on", "mod", "type", "prefab"), show="headings")
-        for col, text, width in (("on", "In", 40), ("mod", "Mod", 200), ("type", "Type", 130), ("prefab", "Prefab", 600)):
+        for col, text, width in (("on", "In", 40), ("mod", "Mod", 200), ("type", "Type", 175), ("prefab", "Prefab", 560)):
             self.tree_items.heading(col, text=text)
             self.tree_items.column(col, width=width, stretch=(col == "prefab"), anchor="center" if col == "on" else "w")
         scroll = ttk.Scrollbar(frame, orient="vertical", command=self.tree_items.yview)
