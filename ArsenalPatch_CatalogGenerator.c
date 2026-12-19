@@ -31,14 +31,18 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		// Vehicle and emplacement guns and artillery are not hand-held arsenal items.
 		"/heavyweapons/", "/howitzers/", "/statics/", "/turrets/", "/aircraftweapons/", "/vehweapons/",
 		"/tripods/", "/cannons/", "/warheads/", "/tents/", "/food/", "/vehparts/", "/wheels/",
-		// Props and switched-off variants that share an item's components: a map laid on a table,
-		// an open medkit, a disabled optic, a mine's effect module, a vehicle's smoke launcher.
-		"_disabled", "effectmodule", "_open.et", "_table", "unfolded", "map_paper", "papermap", "intelligence",
-		"smokelauncher", "_dev.et",
 		// Mortars and odd "weapons" (a camera) carry a WeaponComponent and would show up as
 		// launchers or machine guns. A VBIED and mine dispensers are not arsenal items.
-		"/mortars/", "/misc/", "/cameras/", "vbied", "vulcano", "dispenser",
+		"/mortars/", "prefabs/weapons/misc/", "/cameras/", "vbied", "vulcano", "dispenser",
 		"pintle", "bowmount", "coax", "mounted", "dummy", "test", "tutorial", "example", "sample"
+	};
+
+	// Props and switched-off variants that share an item's components: a map laid on a table, an
+	// open medkit, a disabled optic, a mine's effect module, a vehicle's smoke launcher. Checked
+	// outside Prefabs/Characters only: an "Unfolded" ushanka or an "_Open" belt is real clothing.
+	protected static const ref array<string> PROP_PATH_PARTS = {
+		"_disabled", "effectmodule", "_open.et", "_table", "unfolded", "map_paper", "papermap", "intelligence",
+		"smokelauncher", "_dev.et"
 	};
 
 	// Item types worth adding. Others the catalogs use (VEHICLE, HELICOPTER, MORTARS) are not
@@ -201,6 +205,15 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 	protected bool HasSkipPart(string lowerPath)
 	{
 		foreach (string part : SKIP_PATH_PARTS)
+		{
+			if (lowerPath.Contains(part))
+				return true;
+		}
+
+		if (lowerPath.StartsWith("prefabs/characters/"))
+			return false;
+
+		foreach (string part : PROP_PATH_PARTS)
 		{
 			if (lowerPath.Contains(part))
 				return true;
