@@ -35,9 +35,9 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		// an open medkit, a disabled optic, a mine's effect module, a vehicle's smoke launcher.
 		"_disabled", "effectmodule", "_open.et", "_table", "unfolded", "map_paper", "papermap", "intelligence",
 		"smokelauncher", "_dev.et",
-		// Mines, mortars and odd "weapons" (a camera) carry a WeaponComponent and would show up
-		// as launchers or machine guns. Placed mines, a VBIED and dispensers are not arsenal items.
-		"/explosives/", "/mines/", "/mortars/", "/misc/", "/cameras/", "vbied",
+		// Mortars and odd "weapons" (a camera) carry a WeaponComponent and would show up as
+		// launchers or machine guns. A VBIED and mine dispensers are not arsenal items.
+		"/mortars/", "/misc/", "/cameras/", "vbied", "vulcano", "dispenser",
 		"pintle", "bowmount", "coax", "mounted", "dummy", "test", "tutorial", "example", "sample"
 	};
 
@@ -412,6 +412,11 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 	{
 		mode = "DEFAULT";
 
+		// Mines and demolition charges go with the throwables, where players look for them.
+		// Checked first: some mines carry a WeaponComponent and would read as launchers.
+		if (lowerPath.Contains("/explosives/") || lowerPath.Contains("/mines/"))
+			return "LETHAL_THROWABLE";
+
 		IEntityComponentSource cloth = SCR_BaseContainerTools.FindComponentSource(src, BaseLoadoutClothComponent);
 		if (cloth)
 		{
@@ -472,8 +477,8 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 			return "LETHAL_THROWABLE";
 		}
 
-		if (lowerPath.Contains("/explosives/") || lowerPath.Contains("/mines/") || lowerPath.Contains("/detonators/"))
-			return "EXPLOSIVES";
+		if (lowerPath.Contains("/detonators/"))
+			return "EQUIPMENT";
 
 		if (lowerPath.Contains("/medicine/") || lowerPath.Contains("/medical/"))
 			return "HEAL";
@@ -499,7 +504,7 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		{
 			case "LETHAL_THROWABLE":
 			case "NON_LETHAL_THROWABLE":
-				return lowerPath.Contains("/grenades/") || lowerPath.Contains("/throwables/");
+				return lowerPath.Contains("/grenades/") || lowerPath.Contains("/throwables/") || lowerPath.Contains("/explosives/") || lowerPath.Contains("/mines/");
 			case "EXPLOSIVES":
 				return lowerPath.Contains("/explosives/") || lowerPath.Contains("/mines/") || lowerPath.Contains("/detonators/");
 			case "HEAL":
