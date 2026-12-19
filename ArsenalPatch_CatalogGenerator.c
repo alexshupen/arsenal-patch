@@ -412,10 +412,10 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 	{
 		mode = "DEFAULT";
 
-		// Mines and demolition charges go with the throwables, where players look for them.
+		// Mines and demolition charges go under Explosives, like the game's own mines.
 		// Checked first: some mines carry a WeaponComponent and would read as launchers.
 		if (lowerPath.Contains("/explosives/") || lowerPath.Contains("/mines/"))
-			return "LETHAL_THROWABLE";
+			return "EXPLOSIVES";
 
 		IEntityComponentSource cloth = SCR_BaseContainerTools.FindComponentSource(src, BaseLoadoutClothComponent);
 		if (cloth)
@@ -504,7 +504,7 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		{
 			case "LETHAL_THROWABLE":
 			case "NON_LETHAL_THROWABLE":
-				return lowerPath.Contains("/grenades/") || lowerPath.Contains("/throwables/") || lowerPath.Contains("/explosives/") || lowerPath.Contains("/mines/");
+				return lowerPath.Contains("/grenades/") || lowerPath.Contains("/throwables/");
 			case "EXPLOSIVES":
 				return lowerPath.Contains("/explosives/") || lowerPath.Contains("/mines/") || lowerPath.Contains("/detonators/");
 			case "HEAL":
