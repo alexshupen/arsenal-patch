@@ -31,6 +31,13 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		// Vehicle and emplacement guns and artillery are not hand-held arsenal items.
 		"/heavyweapons/", "/howitzers/", "/statics/", "/turrets/", "/aircraftweapons/", "/vehweapons/",
 		"/tripods/", "/cannons/", "/warheads/", "/tents/", "/food/", "/vehparts/", "/wheels/",
+		// Props and switched-off variants that share an item's components: a map laid on a table,
+		// an open medkit, a disabled optic, a mine's effect module, a vehicle's smoke launcher.
+		"_disabled", "effectmodule", "_open.et", "_table", "unfolded", "map_paper", "papermap", "intelligence",
+		"smokelauncher", "_dev.et",
+		// Mines, mortars and odd "weapons" (a camera) carry a WeaponComponent and would show up
+		// as launchers or machine guns. Placed mines, a VBIED and dispensers are not arsenal items.
+		"/explosives/", "/mines/", "/mortars/", "/misc/", "/cameras/", "vbied",
 		"pintle", "bowmount", "coax", "mounted", "dummy", "test", "tutorial", "example", "sample"
 	};
 
@@ -450,8 +457,10 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 		if (lowerPath.StartsWith("prefabs/characters/"))
 			return string.Empty;
 
+		// A learned type is kept only when the folder agrees: a map built like a smoke grenade
+		// is still not a throwable.
 		string learned = ClassifyLearned(src, mode);
-		if (!learned.IsEmpty())
+		if (!learned.IsEmpty() && FolderAllows(learned, lowerPath))
 			return learned;
 
 		mode = "DEFAULT";
@@ -481,6 +490,23 @@ class ArsenalPatch_CatalogGenerator : ResourceManagerPlugin
 
 		// Anything else a player can pick up from the Items folders, and drones: plain equipment.
 		return "EQUIPMENT";
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected bool FolderAllows(string type, string lowerPath)
+	{
+		switch (type)
+		{
+			case "LETHAL_THROWABLE":
+			case "NON_LETHAL_THROWABLE":
+				return lowerPath.Contains("/grenades/") || lowerPath.Contains("/throwables/");
+			case "EXPLOSIVES":
+				return lowerPath.Contains("/explosives/") || lowerPath.Contains("/mines/") || lowerPath.Contains("/detonators/");
+			case "HEAL":
+				return lowerPath.Contains("/medicine/") || lowerPath.Contains("/medical/") || lowerPath.Contains("/kits/");
+		}
+
+		return true;
 	}
 
 	//------------------------------------------------------------------------------------------------
