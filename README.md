@@ -33,7 +33,7 @@ Makes every clothing and weapon item of an Arma Reforger server's mods show up i
 
 1. At the top of this GitHub page press the green **Code** button, then **Download ZIP**.
 2. Right-click the downloaded ZIP and choose **Extract All**. Put it somewhere easy, for example `Documents\ArsenalPatch`.
-3. Open the extracted folder, then the **`arsenal-patch`** folder in it.
+3. Open the extracted folder **`arsenal-patch-main`**. If there is another `arsenal-patch-main` folder inside, open that one too: you should see `ArsenalPatch.bat`.
 
 ![Code > Download ZIP](docs/github_zip.png)
 
@@ -48,7 +48,7 @@ The tool needs to know which mods the server runs, and those mods must be downlo
 
 ## Part 2. Make the patch
 
-1. In the `arsenal-patch` folder, **double-click `ArsenalPatch.bat`**. A window called *Arsenal Patch* opens.
+1. In that folder, **double-click `ArsenalPatch.bat`**. A window called *Arsenal Patch* opens.
    - If Windows shows "Windows protected your PC", press **More info**, then **Run anyway**.
 2. Check the four parts of the window from top to bottom:
 
@@ -202,7 +202,7 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 
 1. 이 GitHub 페이지 위쪽의 초록색 **Code** 버튼 → **Download ZIP**을 눌러요.
 2. 받은 ZIP 파일을 오른쪽 클릭 → **압축 풀기(모두 압축 풀기)**. 찾기 쉬운 곳에 두세요. 예: `문서\ArsenalPatch`
-3. 압축 푼 폴더 안의 **`arsenal-patch`** 폴더를 열어요.
+3. 압축 푼 **`arsenal-patch-main`** 폴더를 열어요. 안에 같은 이름의 폴더가 또 있으면 그것도 열어요. `ArsenalPatch.bat`이 보이면 맞아요.
 
 ![Code > Download ZIP](docs/github_zip.png)
 
@@ -217,7 +217,7 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 
 ### 2부. 패치 만들기
 
-1. `arsenal-patch` 폴더에서 **`ArsenalPatch.bat`을 더블클릭**해요. *Arsenal Patch* 창이 열려요.
+1. 그 폴더에서 **`ArsenalPatch.bat`을 더블클릭**해요. *Arsenal Patch* 창이 열려요.
    - "Windows의 PC 보호" 창이 뜨면 **추가 정보** → **실행**을 눌러요.
 2. 창을 위에서부터 차례로 확인해요.
 
