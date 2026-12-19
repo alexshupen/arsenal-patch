@@ -113,6 +113,23 @@ The list shows file names only. To see an item's picture: select it in **Added i
 
 (Workbench keeps those pictures under its own internal names, so the tool cannot show them itself.)
 
+## Another way: Universal Arsenal, and which to pick
+
+[Universal Arsenal](https://reforger.armaplatform.com/workshop/587DBAB14B8C4622) is a Workshop mod that does a similar job **while the game runs**: add it to the server and it finds weapons, clothing and equipment in the loaded mods and puts them in the arsenal.
+
+| | Arsenal Patch (this tool) | Universal Arsenal |
+|---|---|---|
+| When items are found | Before, on your PC; the result is a patch mod | During the game, by the server |
+| When the server's mods change | Press Generate again and upload the patch again | Nothing to do |
+| Cost during the game | None: one catalog file | Its page says many mods can slow the first search and opening the inventory |
+| Items it may miss | Searches every resource Workbench sees, so it finds items no catalog lists | Its page says some mods' resource databases cannot be searched, so some items may be missed |
+| Choosing items | Untick items in the list and rebuild | Game Masters can switch supply costs and faction limits |
+| What you need | Arma Reforger Tools, Python, and publishing a Workshop item | Adding one mod |
+
+**Which to pick:** if the server's mods change often and you want the simplest setup, try Universal Arsenal. If the mod list is fairly fixed and loading speed and a complete list matter, use this tool.
+
+The Universal Arsenal column comes from its Workshop page; it has not been tested side by side with this tool.
+
 ## Problems and fixes
 
 ![A wrong path is shown in red](docs/gui_bad_path.png)
@@ -264,6 +281,23 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 목록에는 파일 이름만 나와요. 모습을 보려면 **Added items**에서 아이템을 고르고 **Copy name**(또는 Ctrl+C)을 누른 뒤, Arma Reforger Tools 왼쪽 위 **Resource Browser** 검색창에 붙여 넣어요. 워크벤치가 그 아이템 그림을 보여 줘요.
 
 (워크벤치는 그림을 자체 내부 이름으로 저장해서, 도구가 직접 보여 줄 수는 없어요.)
+
+### 다른 방법: Universal Arsenal과 비교
+
+[Universal Arsenal](https://reforger.armaplatform.com/workshop/587DBAB14B8C4622)은 비슷한 일을 **게임 중에** 하는 워크숍 모드예요. 서버에 추가만 하면, 로드된 모드에서 무기·옷·장비를 찾아 아스널에 넣어 줘요.
+
+| | Arsenal Patch (이 도구) | Universal Arsenal |
+|---|---|---|
+| 찾는 시점 | 미리 PC에서 찾아서 패치 모드로 만들어요 | 게임 중에 서버가 찾아요 |
+| 서버 모드가 바뀌면 | Generate를 다시 누르고 패치를 다시 올려요 | 할 일 없어요 |
+| 게임 중 부담 | 없어요 (카탈로그 파일 하나) | 모드가 많으면 처음 탐색과 인벤토리 열기가 느려질 수 있다고 모드 페이지에 적혀 있어요 |
+| 빠지는 아이템 | 워크벤치가 보는 모든 리소스를 훑어서, 어느 카탈로그에도 없는 아이템까지 찾아요 | 일부 모드는 리소스 DB를 검색할 수 없어서 빠지는 아이템이 있을 수 있다고 적혀 있어요 |
+| 아이템 고르기 | 목록에서 체크를 풀고 다시 만들어요 | GM이 보급 비용과 진영 제한을 켜고 꺼요 |
+| 준비물 | Arma Reforger Tools, Python, 워크숍 업로드 | 모드 추가 하나 |
+
+**고르는 법:** 모드를 자주 바꾸고 설정을 간단히 하고 싶다면 Universal Arsenal을 써 보세요. 모드 구성이 비교적 고정돼 있고, 로딩 성능과 빠짐없는 목록이 중요하다면 이 도구가 맞아요.
+
+Universal Arsenal 쪽 내용은 모드 페이지 설명 기준이고, 이 도구와 나란히 시험해 보지는 않았어요.
 
 ### 막힐 때
 
