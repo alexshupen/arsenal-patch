@@ -124,15 +124,25 @@ class App(tk.Tk):
         self.cmb_mod.pack(side="left")
         ttk.Button(top, text="Exclude shown", command=lambda: self.set_shown(True)).pack(side="left", padx=(12, 2))
         ttk.Button(top, text="Include shown", command=lambda: self.set_shown(False)).pack(side="left")
+        ttk.Button(top, text="Reload pictures", command=self.reload_pictures).pack(side="left", padx=(12, 2))
         self.var_count = tk.StringVar()
         ttk.Label(top, textvariable=self.var_count).pack(side="right", padx=6)
 
         frame = ttk.Frame(items)
         frame.pack(fill="both", expand=True)
-        self.tree_items = ttk.Treeview(frame, columns=("on", "mod", "type", "prefab"), show="headings")
-        for col, text, width in (("on", "In", 40), ("mod", "Mod", 200), ("type", "Type", 130), ("prefab", "Prefab", 600)):
+        # Right side: the picture of the selected item (Workbench's Resource Browser thumbnail).
+        side = ttk.Frame(frame, width=270)
+        side.pack(side="right", fill="y", padx=(6, 0))
+        side.pack_propagate(False)
+        self.lbl_pic = tk.Label(side, bg="#3a3f44", width=256, height=256)
+        self.lbl_pic.pack(pady=(4, 2))
+        self.var_pic = tk.StringVar(value="Select an item to see its picture.")
+        ttk.Label(side, textvariable=self.var_pic, wraplength=260, justify="left").pack(fill="x")
+        self.tree_items = ttk.Treeview(frame, columns=("on", "pic", "mod", "type", "prefab"), show="headings")
+        for col, text, width in (("on", "In", 40), ("pic", "Pic", 36), ("mod", "Mod", 200), ("type", "Type", 130),
+                                 ("prefab", "Prefab", 520)):
             self.tree_items.heading(col, text=text)
-            self.tree_items.column(col, width=width, stretch=(col == "prefab"), anchor="center" if col == "on" else "w")
+            self.tree_items.column(col, width=width, stretch=(col == "prefab"), anchor="center" if col in ("on", "pic") else "w")
         scroll = ttk.Scrollbar(frame, orient="vertical", command=self.tree_items.yview)
         self.tree_items.configure(yscrollcommand=scroll.set)
         self.tree_items.pack(side="left", fill="both", expand=True)
@@ -141,6 +151,8 @@ class App(tk.Tk):
         self.tree_items.bind("<ButtonRelease-1>", self.on_item_click)
         self.tree_items.bind("<Double-1>", lambda e: self.toggle([self.tree_items.identify_row(e.y)]))
         self.tree_items.bind("<space>", lambda e: self.toggle(self.tree_items.selection()))
+        self.tree_items.bind("<<TreeviewSelect>>", lambda _: self.show_picture())
+        self.guids, self.pictures, self._pic_image = {}, {}, None
 
         logf = ttk.Frame(tabs)
         tabs.add(logf, text="Log")
@@ -377,6 +389,8 @@ class App(tk.Tk):
         self.excluded = {r["prefab"] for r in self.rows if r["status"] == "excluded"}
         self.var_status.set(f'{data["title"]}  |  GUID {data["guid"]}  |  {data["out"]}')
         self.fill_summary()
+        self.guids = ap.item_guids(self._report_dir())
+        self.pictures = ap.thumbnail_index()
         mods = sorted({r["mod"] for r in self.rows if r["status"] != "before"}, key=str.lower)
         self.cmb_mod["values"] = ["(all)"] + mods
         self.fill_items()
@@ -419,10 +433,38 @@ class App(tk.Tk):
         shown = 0
         for r in sorted(self._shown_rows(), key=lambda r: (r["mod"].lower(), r["type"], r["prefab"].lower())):
             mark = OFF if r["prefab"] in self.excluded else ON
-            tree.insert("", "end", iid=r["prefab"], values=(mark, r["mod"], r["type"], r["prefab"]))
+            pic = "\u25a3" if self.guids.get(r["prefab"]) in self.pictures else ""
+            tree.insert("", "end", iid=r["prefab"], values=(mark, pic, r["mod"], r["type"], r["prefab"]))
             shown += 1
-        total = sum(1 for r in self.rows if r["status"] != "before")
-        self.var_count.set(f"shown {shown} / {total}, excluded {len(self.excluded)}")
+        added = [r for r in self.rows if r["status"] != "before"]
+        with_pic = sum(1 for r in added if self.guids.get(r["prefab"]) in self.pictures)
+        self.var_count.set(f"{shown}/{len(added)} shown, {len(self.excluded)} out, {with_pic} pics")
+
+    def reload_pictures(self):
+        self.pictures = ap.thumbnail_index()
+        self.fill_items()
+        self.show_picture()
+
+    def show_picture(self):
+        sel = self.tree_items.selection()
+        if not sel:
+            return
+        prefab = sel[0]
+        png = self.pictures.get(self.guids.get(prefab, ""))
+        name = prefab.rsplit("/", 1)[-1]
+        if not png:
+            self._pic_image = None
+            self.lbl_pic.configure(image="", text="no picture yet", fg="#cccccc")
+            self.var_pic.set(name + "\n\nNo picture yet. Workbench makes one the first time its Resource "
+                             "Browser shows the item. See \"Pictures\" in README.md, then press Reload pictures.")
+            return
+        try:
+            self._pic_image = tk.PhotoImage(file=png)
+            self.lbl_pic.configure(image=self._pic_image, text="")
+        except tk.TclError:
+            self._pic_image = None
+            self.lbl_pic.configure(image="", text="cannot open picture")
+        self.var_pic.set(name)
 
     def on_item_click(self, event):
         if self.tree_items.identify_region(event.x, event.y) == "cell" and self.tree_items.identify_column(event.x) == "#1":

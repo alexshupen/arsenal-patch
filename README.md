@@ -107,6 +107,18 @@ The patch needs the mods its items come from; they are already on the server, be
 
 ---
 
+## Pictures of the items (optional)
+
+The **Added items** tab shows a picture of the selected item on the right, and a mark in the **Pic** column for items that have one. These are the same pictures Workbench shows in its **Resource Browser**.
+
+Workbench only makes a picture the first time its Resource Browser shows an item, and no tool can ask it to make them in advance. So at first most items have no picture. To fill them in:
+
+1. Open Arma Reforger Tools with a project that has the server's mods (the patch project from Part 3 works).
+2. In the **Resource Browser** (top left), open a mod's folder and go into its `Prefabs` folders, for example `Prefabs/Characters/Uniforms`. Scroll through the files: a picture is made for each one that comes on screen. About 400 pictures take a minute.
+3. Back in Arsenal Patch, press **Reload pictures**.
+
+The pictures stay on this PC (in `%TEMP%\Arma Reforger Workbench\Projects\...\thumbnails`), so this is only needed once. Windows' Disk Cleanup can delete them.
+
 ## Problems and fixes
 
 ![A wrong path is shown in red](docs/gui_bad_path.png)
@@ -252,6 +264,18 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 패치는 아이템이 들어 있는 원래 모드들이 필요한데, 서버 모드만으로 만들었으니 이미 서버에 다 있어요.
 
 ---
+
+### 아이템 그림 (선택)
+
+**Added items** 탭에서 아이템을 고르면 오른쪽에 그림이 나오고, 그림이 있는 아이템은 **Pic** 칸에 표시가 붙어요. 워크벤치 **리소스 브라우저**에 나오는 바로 그 그림이에요.
+
+워크벤치는 리소스 브라우저에 아이템이 처음 보일 때만 그림을 만들어요. 미리 만들라고 시킬 방법은 없어요. 그래서 처음에는 대부분 그림이 없어요. 채우는 법:
+
+1. 서버 모드가 들어 있는 프로젝트로 Arma Reforger Tools를 열어요 (3부의 패치 프로젝트면 돼요).
+2. 왼쪽 위 **Resource Browser**에서 모드 폴더를 열고 `Prefabs` 안으로 들어가요. 예: `Prefabs/Characters/Uniforms`. 파일들을 스크롤하면 화면에 보이는 것마다 그림이 만들어져요. 1분에 400장 정도예요.
+3. Arsenal Patch로 돌아와서 **Reload pictures**를 눌러요.
+
+그림은 이 PC(`%TEMP%\Arma Reforger Workbench\Projects\...\thumbnails`)에 남아서 한 번만 하면 돼요. Windows 디스크 정리를 하면 지워질 수 있어요.
 
 ### 막힐 때
 

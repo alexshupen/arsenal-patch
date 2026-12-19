@@ -233,6 +233,33 @@ def list_sessions(game_logs, max_logs=15):
     return sessions
 
 
+def thumbnail_index():
+    """GUID -> picture of every prefab Workbench has shown in its Resource Browser.
+    Workbench renders a 256x256 picture of a prefab the first time the Resource Browser shows it,
+    and keeps it in %TEMP%\\Arma Reforger Workbench\\Projects\\<project>\\thumbnails\\<GUID>.png.
+    There is no way to ask for them from a script, so they only exist for items someone has browsed."""
+    found = {}
+    base = os.path.join(os.environ.get("TEMP", ""), "Arma Reforger Workbench", "Projects")
+    for png in glob.glob(os.path.join(base, "*", "thumbnails", "*.png")):
+        guid = os.path.basename(png)[:-4].upper()
+        if re.fullmatch(r"[0-9A-F]{16}", guid):
+            if guid not in found or os.path.getmtime(png) > os.path.getmtime(found[guid]):
+                found[guid] = png
+    return found
+
+
+def item_guids(rdir):
+    """prefab path -> GUID, from the items list of the last run."""
+    out = {}
+    path = os.path.join(rdir, "items.tsv")
+    if os.path.isfile(path):
+        for line in open(path, encoding="utf8"):
+            m = re.match(r"\{([0-9A-Fa-f]{16})\}([^\t]+)", line)
+            if m:
+                out[m.group(2)] = m.group(1).upper()
+    return out
+
+
 def index_addons(search_dirs):
     """GUID -> (name, folder) for every downloaded mod found in these folders (one level deep)."""
     found = {}
