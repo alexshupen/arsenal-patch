@@ -35,6 +35,7 @@ class App(tk.Tk):
         self._build()
         self.check_paths()
         self.reload_sessions()
+        self.check_config()
         self.load_result()
         self.after(100, self._pump)
 
@@ -54,13 +55,28 @@ class App(tk.Tk):
         ttk.Button(paths, text="Check paths", command=self.check_paths).grid(row=0, column=4, rowspan=2, padx=4)
         ttk.Button(paths, text="Auto-detect", command=self.redetect).grid(row=2, column=4, rowspan=2, padx=4)
 
-        src = ttk.LabelFrame(self, text="2. Server mod list (from the game log; join the server once first)")
+        src = ttk.LabelFrame(self, text="2. Server mod list: pick where it comes from")
         src.pack(fill="x", **pad)
+        self.var_source = tk.StringVar(value=self.settings.get("source", "log"))
+        ttk.Radiobutton(src, text="Server's config.json (for server owners)", value="config",
+                        variable=self.var_source).grid(row=0, column=0, sticky="w", padx=4)
+        self.var_config = tk.StringVar(value=self.settings.get("server_config", ""))
+        ttk.Entry(src, textvariable=self.var_config).grid(row=0, column=1, sticky="we", pady=2)
+        ttk.Button(src, text="...", width=3, command=self.pick_config).grid(row=0, column=2, padx=4)
+        ttk.Label(src, text="    Extra mods folder (optional)").grid(row=1, column=0, sticky="w", padx=4)
+        self.var_modsdir = tk.StringVar(value=self.settings.get("mods_dir", ""))
+        ttk.Entry(src, textvariable=self.var_modsdir).grid(row=1, column=1, sticky="we", pady=2)
+        ttk.Button(src, text="...", width=3, command=self.pick_modsdir).grid(row=1, column=2, padx=4)
+        self.var_config_info = tk.StringVar()
+        self.lbl_config_info = tk.Label(src, textvariable=self.var_config_info, anchor="w")
+        self.lbl_config_info.grid(row=2, column=1, sticky="w")
+        ttk.Radiobutton(src, text="Game log (you joined the server)", value="log",
+                        variable=self.var_source).grid(row=3, column=0, sticky="w", padx=4)
         self.var_session = tk.StringVar()
-        self.cmb_session = ttk.Combobox(src, textvariable=self.var_session, state="readonly", width=110)
-        self.cmb_session.grid(row=0, column=0, sticky="we", padx=4, pady=4)
-        ttk.Button(src, text="Refresh", command=self.reload_sessions).grid(row=0, column=1, padx=4)
-        src.columnconfigure(0, weight=1)
+        self.cmb_session = ttk.Combobox(src, textvariable=self.var_session, state="readonly")
+        self.cmb_session.grid(row=3, column=1, sticky="we", pady=4)
+        ttk.Button(src, text="Refresh", command=self.reload_sessions).grid(row=3, column=2, padx=4)
+        src.columnconfigure(1, weight=1)
 
         out = ttk.LabelFrame(self, text="3. Patch addon")
         out.pack(fill="x", **pad)
@@ -204,7 +220,8 @@ class App(tk.Tk):
 
     def _save_settings(self):
         self.settings.update({"title": self.var_title.get().strip(), "id": self.var_id.get().strip(),
-                              "out": self.var_out.get().strip()})
+                              "out": self.var_out.get().strip(), "source": self.var_source.get(),
+                              "server_config": self.var_config.get().strip(), "mods_dir": self.var_modsdir.get().strip()})
         for key, var in self.path_vars.items():
             self.settings[key] = var.get().strip()
         ap.save_settings(self.settings)
@@ -258,8 +275,54 @@ class App(tk.Tk):
         else:
             self.var_session.set("No mod list in the game logs yet: join the server once, then press Refresh.")
 
+    def pick_config(self):
+        p = filedialog.askopenfilename(filetypes=[("Server config", "*.json")])
+        if p:
+            self.var_config.set(os.path.normpath(p))
+            self.var_source.set("config")
+            self.check_config()
+
+    def pick_modsdir(self):
+        p = filedialog.askdirectory()
+        if p:
+            self.var_modsdir.set(os.path.normpath(p))
+            self.check_config()
+
+    def _config_session(self):
+        dirs = ap.default_mod_dirs(self.env) + ([self.var_modsdir.get().strip()] if self.var_modsdir.get().strip() else [])
+        return ap.session_from_config(self.var_config.get().strip(), dirs)
+
+    def check_config(self):
+        """Reads config.json and says how many mods it needs and how many are on this PC."""
+        path = self.var_config.get().strip()
+        if not path:
+            self.var_config_info.set("")
+            return None
+        try:
+            session = self._config_session()
+        except (OSError, ValueError) as e:
+            self.var_config_info.set("\u2716 Cannot read this file: " + str(e)[:80])
+            self.lbl_config_info.configure(fg="#c0392b")
+            return None
+        missing = [n for n, _, f in session.mods if not f]
+        if missing:
+            self.var_config_info.set(f"\u2716 {len(session.mods)} mods (with dependencies), {len(missing)} not on this PC: "
+                                     + ", ".join(missing[:4]) + ("..." if len(missing) > 4 else ""))
+            self.lbl_config_info.configure(fg="#c0392b")
+        else:
+            self.var_config_info.set(f"\u2714 {len(session.mods)} mods (with dependencies), all found on this PC")
+            self.lbl_config_info.configure(fg="#1a7f37")
+        return session
+
     def on_generate(self):
         if self.busy or not self._check_inputs():
+            return
+        if self.var_source.get() == "config":
+            session = self.check_config()
+            if not session:
+                messagebox.showerror("Arsenal Patch", "Pick the server's config.json in section 2.")
+                return
+            self._start_generate(session)
             return
         if not self.sessions:
             messagebox.showerror("Arsenal Patch", "No mod list found. Join the server once, then press Refresh.")
@@ -274,6 +337,9 @@ class App(tk.Tk):
         if not session.server and not messagebox.askyesno(
                 "Arsenal Patch", "This mod list is not from a server join. Use it anyway?"):
             return
+        self._start_generate(session)
+
+    def _start_generate(self, session):
         self._save_settings()
         self._set_busy(True)
         self.txt_log.delete("1.0", "end")

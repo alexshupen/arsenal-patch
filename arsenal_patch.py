@@ -233,6 +233,62 @@ def list_sessions(game_logs, max_logs=15):
     return sessions
 
 
+def index_addons(search_dirs):
+    """GUID -> (name, folder) for every downloaded mod found in these folders (one level deep)."""
+    found = {}
+    for d in search_dirs:
+        if not d or not os.path.isdir(d):
+            continue
+        for sub in os.listdir(d):
+            folder = os.path.join(d, sub)
+            for gproj in glob.glob(os.path.join(folder, "*.gproj")):
+                try:
+                    guid, _ = gproj_guid_and_deps(gproj)
+                except OSError:
+                    continue
+                if guid and guid not in found:
+                    found[guid] = (_folder_name(folder), os.path.normpath(folder))
+    return found
+
+
+def session_from_config(config_path, search_dirs):
+    """Mod list from a dedicated server's config.json (game.mods[].modId), no need to join the server.
+    The server also downloads every dependency of the listed mods, so those are followed too.
+    Mods not found in search_dirs keep an empty folder: run_workbench names them."""
+    cfg = json.load(open(config_path, encoding="utf-8-sig"))
+    game = cfg.get("game", {})
+    listed = [(m.get("name") or m.get("modId"), str(m.get("modId", "")).upper()) for m in game.get("mods", [])]
+    listed = [(n, g) for n, g in listed if re.fullmatch(r"[0-9A-F]{16}", g)]
+    index = index_addons(search_dirs)
+
+    mods, seen = [], set()
+    queue = list(listed)
+    while queue:
+        name, guid = queue.pop(0)
+        if guid in seen or guid == VANILLA_GUID:
+            continue
+        seen.add(guid)
+        if guid in index:
+            mod_name, folder = index[guid]
+            mods.append((mod_name, guid, folder))
+            gproj = glob.glob(os.path.join(folder, "*.gproj"))[0]
+            for dep in gproj_guid_and_deps(gproj)[1]:
+                queue.append((dep, dep))
+        else:
+            mods.append((name, guid, ""))
+    label = (game.get("name") or os.path.basename(config_path)) + " (config.json)"
+    return Session(config_path, time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(config_path))),
+                   mods, label)
+
+
+def default_mod_dirs(env):
+    """Where downloaded mods usually are: the game's and Workbench's addons folders."""
+    dirs = [os.path.join(env["documents"], "My Games", "ArmaReforger", "addons")]
+    if env.get("wb_profile"):
+        dirs.append(os.path.join(os.path.dirname(env["wb_profile"]), "addons"))
+    return dirs
+
+
 # ------------------------------------------------------------------------------------------------
 # Generator project + Workbench run
 # ------------------------------------------------------------------------------------------------
@@ -270,9 +326,10 @@ def make_generator_project(work_dir, session):
 
 
 def run_workbench(env, project, session, log=print, timeout_min=20):
-    missing = [name for name, _, folder in session.mods if not glob.glob(os.path.join(folder, "*.gproj"))]
+    missing = [name for name, _, folder in session.mods if not folder or not glob.glob(os.path.join(folder, "*.gproj"))]
     if missing:
-        raise RuntimeError(f"{len(missing)} mods are not downloaded (join the server once): " + ", ".join(missing[:8]))
+        raise RuntimeError(f"{len(missing)} mods are not downloaded on this PC: " + ", ".join(missing[:8]) +
+                           ". Download them (join the server once, subscribe in the Workshop, or point to the server's addons folder).")
     bad = [m for k, ok, m in check_environment(env) if not ok and k != "game_logs"]
     if bad:
         raise RuntimeError("Path problem: " + " / ".join(bad))
@@ -544,6 +601,8 @@ def load_session(rdir):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--list-sessions", action="store_true", help="show mod lists found in the game logs")
+    ap.add_argument("--server-config", help="read the mod list from a dedicated server's config.json instead of the game logs")
+    ap.add_argument("--mods-dir", action="append", default=[], help="extra folder with downloaded mods (repeatable), e.g. the server's addons folder")
     ap.add_argument("--session", type=int, default=None, help="session number from --list-sessions (default: newest server join)")
     ap.add_argument("--out", help="patch addon folder (default: Workbench addons folder / ID)")
     ap.add_argument("--title", default=None, help='addon title (default "Arsenal Patch")')
@@ -565,6 +624,20 @@ def main():
     if args.rebuild:
         rdir = report_dir(env["work_dir"], project_id)
         build_patch(env["work_dir"], load_session(rdir), out_dir, title, project_id)
+        return
+
+    if args.server_config:
+        session = session_from_config(args.server_config, default_mod_dirs(env) + args.mods_dir)
+        print("Mod list:", session.label())
+        missing = [n for n, _, f in session.mods if not f]
+        if missing:
+            print(f"  not found on this PC ({len(missing)}):", ", ".join(missing[:10]))
+        if args.list_sessions:
+            return
+        rdir = generate(env, session, out_dir, title, project_id)
+        settings.update({"id": project_id, "title": title, "out": out_dir})
+        save_settings(settings)
+        print("Reports:", rdir)
         return
 
     sessions = list_sessions(env["game_logs"])

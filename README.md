@@ -35,11 +35,12 @@ Makes every clothing and weapon item of an Arma Reforger server's mods show up i
 2. Right-click the downloaded ZIP and choose **Extract All**. Put it somewhere easy, for example `Documents\ArsenalPatch`.
 3. Open the extracted folder, then the **`arsenal-patch`** folder in it.
 
-### 1-4. Join the server once
+### 1-4. Get the server's mod list onto this PC
 
-Start Arma Reforger and **join the server** you want the patch for. Wait until you are in (the deploy screen is enough), then quit.
+The tool needs to know which mods the server runs, and those mods must be downloaded on this PC. Pick the way that suits you:
 
-This downloads the server's mods and writes their list into the game's log file. The tool reads that list.
+- **You run the server (recommended):** you need nothing extra. In Part 2 you pick the server's **`config.json`**, the same file the server starts with. Copy it to this PC if the server is elsewhere. Mods listed there that need other mods are followed automatically. If the mods are not downloaded on this PC yet, either point **Extra mods folder** at the server's `addons` folder (when the server runs on this PC), or do the next option once.
+- **You play on the server:** start Arma Reforger and **join the server**. Wait until you are in (the deploy screen is enough), then quit. This downloads the mods and writes their list into the game's log file, which the tool reads.
 
 ---
 
@@ -52,7 +53,7 @@ This downloads the server's mods and writes their list into the game's log file.
 | Part | What to do |
 |---|---|
 | **1. Folders** | Four paths are found for you, each with a green ✔ or a red ✖. If one is red, press `...` and pick it: **Workbench program** = `ArmaReforgerWorkbenchSteamDiag.exe` (in `steamapps\common\Arma Reforger Tools\Workbench`), **Game 'addons' folder** = `addons` in `steamapps\common\Arma Reforger`, **Game logs folder** = `Documents\My Games\ArmaReforger\logs`, **Workbench profile folder** = `Documents\My Games\ArmaReforgerWorkbench\profile`. |
-| **2. Server mod list** | Pick the line that says **`server: <your server's name>`**. The newest one is already picked. Press **Refresh** if you just joined. |
+| **2. Server mod list** | **Server's config.json:** press `...` and pick the server's `config.json`. A green line says how many mods it needs and that all are on this PC; a red line names the missing ones. **Or Game log:** pick the line that says **`server: <your server's name>`** (the newest is already picked; press **Refresh** if you just joined). |
 | **3. Patch addon** | **Title:** the name players will see, e.g. `My Server Arsenal Patch`. **ID:** a short name with only English letters and digits, no spaces, e.g. `MyServerArsenalPatch`. **Output folder:** where the patch is saved. You can keep it. |
 | Buttons | Press **Generate**. |
 
@@ -68,7 +69,7 @@ This downloads the server's mods and writes their list into the game's log file.
 
 ![Added items: the third row is left out](docs/gui_items.png)
 
-**When the server's mods change** (mods added, removed or updated): join the server once again, open the tool, press **Refresh**, pick the newest `server:` line, and press **Generate**. Use the same ID, so the patch keeps its identity and you update the same Workshop item.
+**When the server's mods change** (mods added, removed or updated): open the tool and press **Generate** again with the updated `config.json` (or join the server again, press **Refresh** and pick the newest `server:` line). Use the same ID, so the patch keeps its identity and you update the same Workshop item.
 
 ---
 
@@ -112,6 +113,7 @@ The patch needs the mods its items come from; they are already on the server, be
 |---|---|
 | Double-clicking `ArsenalPatch.bat` shows a black window that closes, or opens the Microsoft Store | Python is missing or not on PATH. Run the Python installer again, choose **Modify**, and make sure **Add Python to environment variables** is ticked. Restart the PC. |
 | A line in **1. Folders** is red | That path is wrong or empty; the red text says what to pick. Press `...` and pick it, or press **Auto-detect**. Then press **Check paths**: every line should be green. |
+| Red line under **config.json**: "N not on this PC" | Those mods are not downloaded here. Point **Extra mods folder** at the server's `addons` folder, or join the server once so the game downloads them. |
 | **2. Server mod list** has no `server:` line | The tool has not seen you join a server yet. Join the server, wait for the deploy screen, quit, and press **Refresh**. Only the last 15 game sessions are read. |
 | "N mods are not downloaded" | Some of the server's mods are not on this PC (maybe you deleted them). Join the server again so the game downloads them. |
 | "Workbench could not load the project or compile scripts" | Usually a broken or half-updated mod. Join the server again to update the mods, close any open Workbench, and try again. The message names a log file with the details. |
@@ -134,6 +136,8 @@ Command line, if you prefer it:
 python arsenal_patch.py --list-sessions                                   # found paths + mod lists
 python arsenal_patch.py --title "My Arsenal Patch" --id MyArsenalPatch    # make the patch
 python arsenal_patch.py --rebuild                                         # after editing excludes.txt
+python arsenal_patch.py --server-config C:\ArmaServer\config.json          # mod list from a server config
+python arsenal_patch.py --server-config config.json --mods-dir D:\Server\addons   # extra mods folder
 ```
 
 Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\reports\<ID>`: `REPORT.md` (what was added), `COMPARE.md` (before vs after), `compare.csv` (every item, opens in Excel), `excludes.txt` (items you left out).
@@ -175,11 +179,12 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 2. 받은 ZIP 파일을 오른쪽 클릭 → **압축 풀기(모두 압축 풀기)**. 찾기 쉬운 곳에 두세요. 예: `문서\ArsenalPatch`
 3. 압축 푼 폴더 안의 **`arsenal-patch`** 폴더를 열어요.
 
-#### 1-4. 서버에 한 번 접속하기
+#### 1-4. 서버 모드 목록 준비하기
 
-Arma Reforger를 켜고 패치를 만들 **서버에 접속**해요. 배치 화면까지 들어가면 충분해요. 그다음 게임을 꺼요.
+도구는 서버가 어떤 모드를 쓰는지 알아야 하고, 그 모드들이 이 PC에 받아져 있어야 해요. 편한 방법을 골라요.
 
-이렇게 하면 서버 모드가 다운로드되고, 게임 로그 파일에 서버 모드 목록이 남아요. 도구는 이 목록을 읽어요.
+- **서버를 운영한다면 (추천):** 따로 할 일이 없어요. 2부에서 서버가 시작할 때 쓰는 **`config.json`** 파일을 고르면 돼요. 서버가 다른 컴퓨터에 있으면 이 PC로 복사해 오세요. 목록에 있는 모드가 필요로 하는 다른 모드도 자동으로 따라가요. 모드가 이 PC에 아직 없으면, 서버가 이 PC에서 돌 때는 **Extra mods folder**에 서버의 `addons` 폴더를 지정하고, 아니면 아래 방법을 한 번 해요.
+- **서버에서 플레이한다면:** Arma Reforger를 켜고 **서버에 접속**해요. 배치 화면까지 들어가면 충분해요. 그다음 게임을 꺼요. 모드가 다운로드되고, 게임 로그에 서버 모드 목록이 남아요. 도구가 이 목록을 읽어요.
 
 ---
 
@@ -192,7 +197,7 @@ Arma Reforger를 켜고 패치를 만들 **서버에 접속**해요. 배치 화�
 | 칸 | 할 일 |
 |---|---|
 | **1. Folders** | 경로 네 개를 자동으로 찾고, 옆에 초록 ✔ 또는 빨간 ✖를 보여 줘요. **빨간 줄이 있으면** `...`를 눌러 직접 골라요. **Workbench program** = `ArmaReforgerWorkbenchSteamDiag.exe`(위치: `steamapps\common\Arma Reforger Tools\Workbench`), **Game 'addons' folder** = `steamapps\common\Arma Reforger` 안의 `addons`, **Game logs folder** = `문서\My Games\ArmaReforger\logs`, **Workbench profile folder** = `문서\My Games\ArmaReforgerWorkbench\profile`. |
-| **2. Server mod list** | **`server: <서버 이름>`**이 붙은 줄을 골라요. 가장 최근 접속이 이미 골라져 있어요. 방금 접속했다면 **Refresh**를 눌러요. |
+| **2. Server mod list** | **Server's config.json:** `...`를 눌러 서버의 `config.json`을 골라요. 초록 줄은 필요한 모드 수와 전부 이 PC에 있다는 뜻이고, 빨간 줄은 없는 모드 이름을 알려 줘요. **또는 Game log:** **`server: <서버 이름>`**이 붙은 줄을 골라요 (가장 최근 접속이 이미 골라져 있어요. 방금 접속했다면 **Refresh**). |
 | **3. Patch addon** | **Title:** 플레이어에게 보일 이름. 예: `My Server Arsenal Patch`. **ID:** 영문과 숫자만, 띄어쓰기 없이. 예: `MyServerArsenalPatch`. **Output folder:** 패치가 저장될 곳. 그대로 둬도 돼요. |
 | 버튼 | **Generate**를 눌러요. |
 
@@ -208,7 +213,7 @@ Arma Reforger를 켜고 패치를 만들 **서버에 접속**해요. 배치 화�
 
 ![Added items: 세 번째 줄이 빠진 상태](docs/gui_items.png)
 
-**서버 모드가 바뀌면** (추가, 삭제, 업데이트): 서버에 다시 한 번 접속하고, 도구를 열어 **Refresh** → 가장 최근 `server:` 줄 선택 → **Generate**. **ID는 그대로** 두세요. 그래야 같은 패치로 인식돼서 같은 워크숍 항목을 업데이트할 수 있어요.
+**서버 모드가 바뀌면** (추가, 삭제, 업데이트): 바뀐 `config.json`으로 도구에서 **Generate**를 다시 눌러요 (또는 서버에 다시 접속하고 **Refresh** → 가장 최근 `server:` 줄 → **Generate**). **ID는 그대로** 두세요. 그래야 같은 패치로 인식돼서 같은 워크숍 항목을 업데이트할 수 있어요.
 
 ---
 
@@ -252,6 +257,7 @@ Arma Reforger를 켜고 패치를 만들 **서버에 접속**해요. 배치 화�
 |---|---|
 | `ArsenalPatch.bat`을 누르면 검은 창이 떴다 사라지거나 Microsoft Store가 열려요 | Python이 없거나 PATH에 안 들어갔어요. Python 설치 파일을 다시 실행해서 **Modify** → **Add Python to environment variables**를 체크하고, PC를 재시작해요. |
 | **1. Folders**에 빨간 줄이 있어요 | 그 경로가 틀렸거나 비어 있어요. 빨간 글씨가 무엇을 골라야 하는지 알려 줘요. `...`로 고르거나 **Auto-detect**를 누른 뒤, **Check paths**를 눌러 전부 초록색인지 확인해요. |
+| **config.json** 아래 빨간 줄: "N not on this PC" | 그 모드들이 이 PC에 없어요. **Extra mods folder**에 서버의 `addons` 폴더를 지정하거나, 서버에 한 번 접속해서 게임이 받게 해요. |
 | **2. Server mod list**에 `server:` 줄이 없어요 | 서버 접속 기록이 아직 없어요. 서버에 접속해서 배치 화면까지 간 다음 게임을 끄고 **Refresh**를 눌러요. 최근 15번의 게임 실행 기록만 읽어요. |
 | "N mods are not downloaded" | 서버 모드 일부가 이 PC에 없어요 (지웠을 수도 있어요). 서버에 다시 접속하면 게임이 받아요. |
 | "Workbench could not load the project or compile scripts" | 대개 모드가 덜 받아졌거나 깨진 경우예요. 서버에 다시 접속해 모드를 업데이트하고, 열려 있는 Workbench를 닫고 다시 해 보세요. 메시지에 자세한 로그 파일 위치가 나와요. |
