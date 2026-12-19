@@ -35,6 +35,8 @@ Makes every clothing and weapon item of an Arma Reforger server's mods show up i
 2. Right-click the downloaded ZIP and choose **Extract All**. Put it somewhere easy, for example `Documents\ArsenalPatch`.
 3. Open the extracted folder, then the **`arsenal-patch`** folder in it.
 
+![Code > Download ZIP](docs/github_zip.png)
+
 ### 1-4. Get the server's mod list onto this PC
 
 The tool needs to know which mods the server runs, and those mods must be downloaded on this PC. Pick the way that suits you:
@@ -178,6 +180,8 @@ Reports are saved in `Documents\My Games\ArmaReforgerWorkbench\ArsenalPatch\repo
 1. 이 GitHub 페이지 위쪽의 초록색 **Code** 버튼 → **Download ZIP**을 눌러요.
 2. 받은 ZIP 파일을 오른쪽 클릭 → **압축 풀기(모두 압축 풀기)**. 찾기 쉬운 곳에 두세요. 예: `문서\ArsenalPatch`
 3. 압축 푼 폴더 안의 **`arsenal-patch`** 폴더를 열어요.
+
+![Code > Download ZIP](docs/github_zip.png)
 
 #### 1-4. 서버 모드 목록 준비하기
 
